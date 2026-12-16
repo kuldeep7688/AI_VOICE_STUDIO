@@ -25,3 +25,9 @@
 - The `/audio/samples` mount must come before `/audio`, or Starlette sends sample requests to the uploads folder and returns 404
 - The HF Dataset Viewer gives MLS durations as strings, so filter them locally. macOS `afconvert` decodes Opus (no ffmpeg needed)
 - Never add voices of real, named people. Sample voices must have a license that allows redistribution, and the credit is required
+
+### Addendum (later the same session): README trims + notebook
+- README: removed Project Structure, the model bake-off notes, the Configuration table (settings now documented in `backend/.env.example`) and repeated details; Features is now a short list of core features. Merged to master at the user's request
+- `notebooks/nim_models_test.ipynb` rewritten for the current models (it still used the retired Canary model, hard-coded function IDs and the old TTS voice name). It looks function IDs up by name, uses the built-in sample voices as input, and covers BNR, Whisper (transcribe and to-English), riva-translate, Magpie cloning, the full pipeline, and an optional recorder. Ran headless with nbclient against the live API: all cells OK. Stored without outputs
+- Learning: BNR accepts 24 kHz input and returns 48 kHz, so no resampling is needed before cleaning
+

@@ -137,6 +137,8 @@ cd frontend && npm run build
 
 The code layout, API design and job system are described in [`docs/design-docs/architecture.md`](docs/design-docs/architecture.md).
 
+To try the 4 models directly, without the app, open [`notebooks/nim_models_test.ipynb`](notebooks/nim_models_test.ipynb). It runs every model, then the full pipeline, using the sample voices as input.
+
 ## Roadmap / Ideas
 
 These features are not built yet:

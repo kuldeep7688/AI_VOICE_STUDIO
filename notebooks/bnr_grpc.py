@@ -1,17 +1,17 @@
 """
-BNR gRPC client — calls NVIDIA BNR NIM via grpc.nvcf.nvidia.com:443.
+BNR gRPC client: calls the NVIDIA BNR (Background Noise Removal) NIM over gRPC.
 
 Usage:
     from bnr_grpc import bnr_denoise
-    cleaned = bnr_denoise(api_key, function_id, audio_wav_bytes, sample_rate=48000)
+    cleaned_wav = bnr_denoise(api_key, function_id, wav_bytes)
 
-BNR uses gRPC (not REST). The function_id for the NVCF preview is:
-    66518fde-1164-479b-a21f-f8240104505a
+BNR is not a Riva service, so it has its own small proto (embedded below).
+Look up the function id by its NVCF name, "ai-bnr" (see the notebook's setup
+cell); ids can change. Input: a mono 16-bit WAV file. Output: a cleaned WAV
+file at 48 kHz.
 """
 
 import sys
-import io
-import struct
 import grpc
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -19,7 +19,6 @@ import grpc
 # Source: https://github.com/NVIDIA-Maxine/nim-clients/tree/master/bnr
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from google.protobuf import descriptor as _descriptor
 from google.protobuf import descriptor_pool as _descriptor_pool
 from google.protobuf import runtime_version as _runtime_version
 from google.protobuf import symbol_database as _symbol_database
@@ -64,26 +63,33 @@ def _generate_request_transactional(
         )
 
 
+# gRPC refuses messages over 4 MB by default (~44 s of 48 kHz audio).
+GRPC_OPTIONS = [
+    ("grpc.max_receive_message_length", 64 * 1024 * 1024),
+    ("grpc.max_send_message_length", 64 * 1024 * 1024),
+]
+
+
 def bnr_denoise(
     api_key: str,
     function_id: str,
     wav_bytes: bytes,
-    sample_rate: int = 48000,
     intensity_ratio: float | None = None,
+    server: str = "grpc.nvcf.nvidia.com:443",
     verbose: bool = True,
 ) -> bytes:
     """Send audio to NVIDIA BNR NIM via gRPC and return denoised WAV bytes.
 
     Args:
         api_key:      NVIDIA API key (nvapi-...)
-        function_id:  NVCF function ID (66518fde-...)
-        wav_bytes:    Input WAV file as bytes
-        sample_rate:  48000 or 16000 (must match WAV header)
-        intensity_ratio: 0.0–1.0 (1.0 = max denoising, default)
+        function_id:  NVCF function id of "ai-bnr"
+        wav_bytes:    Input WAV file as bytes (mono 16-bit)
+        intensity_ratio: 0.0–1.0 (1.0 = strongest; the server default if None)
+        server:       gRPC endpoint
         verbose:      Print progress
 
     Returns:
-        Denoised WAV file as bytes (transactional mode)
+        Denoised WAV file as bytes, at 48 kHz
     """
     metadata = (
         ("authorization", f"Bearer {api_key}"),
@@ -91,15 +97,11 @@ def bnr_denoise(
     )
 
     credentials = grpc.ssl_channel_credentials()
-    target = "grpc.nvcf.nvidia.com:443"
 
     if verbose:
-        print(f"→ BNR gRPC: {target}")
-        print(f"  function-id: {function_id}")
-        print(f"  audio size:  {len(wav_bytes)} bytes")
-        print(f"  sample rate: {sample_rate} Hz")
+        print(f"→ BNR gRPC: {server}, {len(wav_bytes):,} bytes in")
 
-    with grpc.secure_channel(target=target, credentials=credentials) as channel:
+    with grpc.secure_channel(target=server, credentials=credentials, options=GRPC_OPTIONS) as channel:
         stream_method = channel.stream_stream(
             _ENHANCE_AUDIO_METHOD,
             bnr_pb2.EnhanceAudioRequest.SerializeToString,
@@ -116,6 +118,6 @@ def bnr_denoise(
                 output.extend(msg.audio_stream_data)
 
     if verbose:
-        print(f"← {len(output)} bytes (denoised WAV)")
+        print(f"← {len(output):,} bytes out (cleaned WAV)")
 
     return bytes(output)
