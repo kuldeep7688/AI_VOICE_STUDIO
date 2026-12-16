@@ -26,12 +26,6 @@ All four are hosted NIMs in the NVIDIA API Catalog, called over gRPC (`grpc.nvcf
 
 NVCF function IDs for these models are looked up automatically at startup using your API key. You can also set them yourself in `.env`.
 
-**Why these models** (picked in a live bake-off on 2026-12-15, after NVIDIA retired the hosted `canary-1b-asr`):
-- Whisper was the only hosted ASR that stayed accurate on heavily noisy speech and handled all 5 languages. The Parakeet models dropped or swapped words on noise, and most are English-only.
-- `riva-translate-1.6b` was the most faithful translator. `riva-translate-4b-instruct` invented facts (changed a city name).
-- `magpie-tts-zeroshot` is the only hosted model that clones a voice from a sample.
-- Studio Voice was tested as a cleanup option but distorted words, so `bnr` stays.
-
 **Long recordings:** the backend sends Whisper pieces of at most 25 s, cut at pauses, because the hosted model can drop words at its own 30 s boundaries. Hindi is re-run in 6 s pieces because Whisper stops after about 20 Hindi words per window. Details: `docs/design-docs/architecture.md` → "Model selection".
 
 **Limits (measured 2026-12-16):** Studio takes up to ~3 min (16 MB); Clean, Transcribe and Translate have no length limit of their own. A 170 s take ran all 4 steps to French in 38 s and gave 219 s of re-voiced speech. Cloning text is capped at 5,000 characters, which gives ~5 min of speech (4,989 chars → 304 s in 18 s). Voice samples: 15 s.
