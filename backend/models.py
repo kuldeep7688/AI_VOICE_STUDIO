@@ -28,6 +28,7 @@ class Language(str, Enum):
 class TTSCloneRequest(BaseModel):
     voice_id: str
     text: str = Field(..., min_length=1, max_length=5000)
+    language: Language = Language.en
 
 
 class StudioPipelineRequest(BaseModel):
@@ -38,6 +39,10 @@ class StudioPipelineRequest(BaseModel):
 
 class VoiceCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
+
+
+class VoiceRenameRequest(BaseModel):
+    name: str
 
 
 class JobCreatedResponse(BaseModel):
@@ -51,6 +56,9 @@ class VoiceResponse(BaseModel):
     filename: str
     duration_secs: float
     created_at: str
+    audio_url: str = ""
+    builtin: bool = False  # shipped sample voice: read-only
+    attribution: Optional[str] = None
 
 
 class VoiceListResponse(BaseModel):

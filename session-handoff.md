@@ -1,37 +1,27 @@
 # Session Handoff
 
-## Session 6 — 2026-07-18 (Logging + Bugfixes + gRPC Plan)
+## Session 11 — 2026-12-16 (Sample voices, NVIDIA thanks, languages)
 
-**Time:** ~09:50–11:45
+**Time:** ~05:00 – ~06:45 (local)
 
 ### Done
-- **Comprehensive Logging:** Full backend (Python logging dictConfig, global error middleware, per-module loggers in all 6 routers + nvidia_client + job_manager + storage + audio_service) + frontend (logger.ts, apiCall wrapper, all 5 hooks, 3 screens, AppContext, ErrorBoundary)
-- **Voice recording bugfixes:**
-  - Browser DSP turned on (echoCancellation, noiseSuppression, autoGainControl)
-  - MediaRecorder forced to Opus at 128 kbps
-  - Removed time-slicing in recorder.start()
-  - blobToWav(): fixed Float32Array invalidated by premature AudioContext.close()
-  - Fixed stereo header mismatch (header claimed 2 channels, data was mono)
-- **BNR marked as planned:** All audio NIM models (TTS, ASR, BNR) use gRPC, not REST HTTP — documented as placeholders. Clean checkbox disabled with "COMING SOON" badge in Studio Recorder
-- **Sidebar icons fixed:** Replaced raw `<span className="material-symbols-outlined">` with `<Icon>` component (sets required fontVariationSettings CSS Var)
-- **gRPC plan written:** `docs/exec-plans/active/2026-07-18-grpc-nim-client.md` with concrete details from NVIDIA skills repo — nvidia-riva-client, riva.client.Auth, ASRService/SpeechSynthesisService, NVCF function ID auto-discovery
-- **Created reusable recording skill:** `~/.agents/skills/clean-browser-audio-recording/SKILL.md`
-- **Verification:** 25 backend tests pass, 11 frontend tests pass, TypeScript clean, lint passes, Vite build succeeds, recording quality confirmed improved
+- **Declined:** voice samples of named celebrities (impersonation and consent risk, against NVIDIA's terms, copyright). Offered free, licensed voices instead, and the user approved "built-in and read-only"
+- **Built-in sample voices** (`feat-sample-voices`): 5 clips in `backend/sample_voices/`: English female (LibriTTS-R speaker 4970), English male (908), French female (MLS 2154), Spanish male (MLS 3468), German male (MLS 4705). Each clip is 8.5–9.7 s, 24 kHz mono, and volume-matched. All are CC BY 4.0 from LibriVox recordings; `manifest.json` gives the exact source of each
+  - API: voices now carry `audio_url`, `builtin` and `attribution`. Samples are listed first, served at `/audio/samples/`, and rename or delete returns 403. Clone and re-voice use `storage.resolve_voice_path()`
+  - UI: a "Sample voice · CC BY 4.0" badge (the credit shows on hover) and "built in" in place of a date, with no rename or delete. Samples come first in the Cloning picker, and the Studio "Re-voice with" list has "Sample voices" and "Your voices" groups
+- **Home and README:** a thank-you note for NVIDIA's free API Catalog, a Languages table (5 languages × Transcribe, Translate, Clone & re-voice, sample voice), and credits for the sample voices (README "Sample Voices" + "Credits")
 
-### Blocked
-- TTS, ASR, Translate — non-functional until gRPC client implemented (all return 503)
-- Magpie TTS Zeroshot — requires access approval from Nvidia developer portal
-- BNR uses separate MaxineBNR proto (not Riva), deferred
+### Verification
+- pytest 85, ruff clean · vitest 44, tsc clean, oxlint clean, build OK · init.sh 8/8
+- Live, on a temporary backend on :8765: each sample cloned a sentence in its own language, and transcribing it back gave the sentence word for word. German scored 80% in the first run. Over 3 more runs and a comparison of 4 speakers, speaker 4705 was 6/6 complete, so it was kept. The English and Spanish samples also spoke Hindi correctly. All test clips were deleted
+- Browser checks (temporary vite on :5199, dark and light themes) passed with no console errors. Both temporary servers were stopped
 
 ### Next Steps
-- Commit all work in 4 groups: logging, recording fixes, BNR+sidebar, docs
-- Implement gRPC NIM client per the plan
-- Remove COMING SOON badges and 503 placeholders once gRPC verified
+- The user decides: delete the 9 silent 1.0 s test voices and ~40 orphan WAVs in `uploads/voices`
+- Tech-debt items TD-1…TD-6
 
 ### Learnings / Cautions
-- `npx tsc -b` is stricter than `npx tsc --noEmit` — use `-b` for catch unused imports
-- React 18+ JSX transform doesn't need `import React` — just import Component/ReactNode/ErrorInfo
-- Frontend logger auto-strips debug calls in production via Vite dead-code elimination
-- All Nvidia audio models require gRPC (`grpc.nvcf.nvidia.com:443` with NVCF function IDs), not REST HTTP
-- Recording quality fix requires 3 changes together: DSP constraints, Opus 128k, no time-slicing
-- blobToWav must copy channel data BEFORE closing AudioContext — Float32Array is zeroed after close()
+- Tests that list `/api/voices` must skip `builtin` voices (`_user_voices` helper in test_library.py and test_uploads.py)
+- The `/audio/samples` mount must come before `/audio`, or Starlette sends sample requests to the uploads folder and returns 404
+- The HF Dataset Viewer gives MLS durations as strings, so filter them locally. macOS `afconvert` decodes Opus (no ffmpeg needed)
+- Never add voices of real, named people. Sample voices must have a license that allows redistribution, and the credit is required

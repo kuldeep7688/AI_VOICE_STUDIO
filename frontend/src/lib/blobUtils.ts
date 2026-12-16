@@ -6,15 +6,6 @@ export function revokeBlobUrl(url: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = blobToUrl(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  revokeBlobUrl(url);
-}
-
 export function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
@@ -27,20 +18,68 @@ function writeWavString(view: DataView, offset: number, str: string): void {
   }
 }
 
-export async function blobToWav(audioBlob: Blob): Promise<Blob> {
+export interface ProcessingOptions {
+  /** Make-up gain in dB applied before compression (0 = unchanged). */
+  gainDb?: number;
+  /** Compression ratio N for N:1 (1 = no compression). */
+  compRatio?: number;
+}
+
+/** Map a 0–100 knob position to gain in dB (-12…+12, 50 = 0 dB). */
+export function knobToGainDb(pct: number): number {
+  return Math.round(((pct - 50) / 50) * 12);
+}
+
+/** Map a 0–100 knob position to a compression ratio (1:1…8:1). */
+export function knobToCompRatio(pct: number): number {
+  return Math.round((1 + (pct / 100) * 7) * 10) / 10;
+}
+
+async function applyProcessing(
+  samples: Float32Array,
+  sampleRate: number,
+  { gainDb = 0, compRatio = 1 }: ProcessingOptions,
+): Promise<Float32Array> {
+  if (gainDb === 0 && compRatio <= 1) return samples;
+  const ctx = new OfflineAudioContext(1, samples.length, sampleRate);
+  const buf = ctx.createBuffer(1, samples.length, sampleRate);
+  buf.copyToChannel(new Float32Array(samples), 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const gain = ctx.createGain();
+  gain.gain.value = Math.pow(10, gainDb / 20);
+  let tail: AudioNode = gain;
+  src.connect(gain);
+  if (compRatio > 1) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -24;
+    comp.knee.value = 12;
+    comp.ratio.value = Math.min(20, compRatio);
+    comp.attack.value = 0.005;
+    comp.release.value = 0.15;
+    gain.connect(comp);
+    tail = comp;
+  }
+  tail.connect(ctx.destination);
+  src.start();
+  const rendered = await ctx.startRendering();
+  return new Float32Array(rendered.getChannelData(0));
+}
+
+export async function blobToWav(audioBlob: Blob, processing: ProcessingOptions = {}): Promise<Blob> {
   const arrayBuffer = await audioBlob.arrayBuffer();
   const audioContext = new AudioContext();
-
   let sampleRate: number;
   let samples: Float32Array;
-
   try {
     const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
     sampleRate = audioBuffer.sampleRate;
+    // Copy before close(): getChannelData() is a live view that close() zeroes.
     samples = new Float32Array(audioBuffer.getChannelData(0));
   } finally {
     await audioContext.close();
   }
+  samples = await applyProcessing(samples, sampleRate, processing);
 
   const numChannels = 1;
   const bitsPerSample = 16;

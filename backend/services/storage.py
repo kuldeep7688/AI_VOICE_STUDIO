@@ -64,22 +64,16 @@ def save_clip(audio_bytes: bytes, name: str = "Clip", source_job_id: str = "") -
     return filename
 
 
-def save_recording(audio_bytes: bytes) -> str:
-    filename = f"{uuid.uuid4().hex}.wav"
-    dest = _ensure_dir(Path(settings.storage_dir) / "recordings") / filename
-    dest.write_bytes(audio_bytes)
-    logger.info("Recording saved: filename=%s size=%d", filename, len(audio_bytes))
-    return filename
-
-
 def get_voice_path(filename: str) -> Optional[Path]:
     p = Path(settings.storage_dir) / "voices" / filename
     return p if p.exists() else None
 
 
-def get_clip_path(filename: str) -> Optional[Path]:
-    p = Path(settings.storage_dir) / "clips" / filename
-    return p if p.exists() else None
+def resolve_voice_path(voice_id: str) -> Optional[Path]:
+    """Audio file for a voice id: a built-in sample or one of the user's voices."""
+    from services.sample_voices import sample_voice_path
+
+    return sample_voice_path(voice_id) or get_voice_path(voice_id + ".wav") or get_voice_path(voice_id)
 
 
 def delete_voice(filename: str) -> bool:
@@ -101,11 +95,3 @@ def delete_clip(filename: str) -> bool:
     logger.warning("Clip delete failed: filename=%s not found", filename)
     return False
 
-
-def get_path(url_path: str) -> Optional[Path]:
-    """Resolve an /audio/voices/xxx.wav URL to a filesystem path."""
-    parts = url_path.split("/audio/", 1)
-    if len(parts) != 2:
-        return None
-    p = Path(settings.storage_dir) / parts[1]
-    return p if p.exists() else None

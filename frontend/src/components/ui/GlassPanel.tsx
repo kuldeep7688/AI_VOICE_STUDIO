@@ -1,14 +1,12 @@
-import { type ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
-interface Props {
+interface Props extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  className?: string;
-  onClick?: () => void;
 }
 
-export function GlassPanel({ children, className = '', onClick }: Props) {
+export function GlassPanel({ children, className = '', onClick, ...rest }: Props) {
   return (
-    <div className={`glass-panel rounded-xl ${onClick ? 'cursor-pointer' : ''} ${className}`} onClick={onClick}>
+    <div className={`glass-panel rounded-xl ${onClick ? 'cursor-pointer' : ''} ${className}`} onClick={onClick} {...rest}>
       {children}
     </div>
   );

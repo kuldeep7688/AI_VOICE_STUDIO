@@ -4,6 +4,8 @@
 
 **Goal:** Add extensive structured logging to both backend (Python logging) and frontend (console-based logger) for debugging every feature — API calls, job lifecycle, NIM interactions, audio operations, state changes, and errors.
 
+**Status:** Completed (feat-log-*)
+
 **Architecture:** Backend uses Python's `logging` module with a `dictConfig` in `main.py` and per-module `logging.getLogger(__name__)`. Frontend uses a thin `logger.ts` utility wrapping `console` with level filtering, context prefixes, and Vite dev-mode stripping. Every operation logs at appropriate levels (DEBUG/INFO/WARNING/ERROR) with structured context.
 
 **Tech Stack:** Python `logging` module, `python-json-logger` (optional structured JSON), Vite `import.meta.env.DEV`, TypeScript strict mode.

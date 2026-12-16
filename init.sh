@@ -14,11 +14,11 @@ check() {
   shift
   if "$@" > /tmp/init-check.log 2>&1; then
     green "  ✓ $desc"
-    ((PASS++))
+    PASS=$((PASS + 1))
   else
     red "  ✗ $desc"
     cat /tmp/init-check.log
-    ((FAIL++))
+    FAIL=$((FAIL + 1))
   fi
 }
 
@@ -54,16 +54,20 @@ from job_manager import job_manager
 print('  models, config, job_manager OK')
 "
 
-if grep -q "NVIDIA_API_KEY=nvapi-..." .env 2>/dev/null; then
+if ! grep -qE "^NVIDIA_API_KEY=nvapi-[A-Za-z0-9_-]{10,}" .env 2>/dev/null; then
   echo "  ⚠ NVIDIA_API_KEY not configured — NIM calls will fail"
 fi
 
 check "uvicorn boots and responds" bash -c "
-  timeout 5 uvicorn main:app --port 18000 &
+  uvicorn main:app --port 18000 > /dev/null 2>&1 &
   UVPID=\$!
-  sleep 2
-  curl -sf http://localhost:18000/api/health | grep -q 'ok'
+  ok=1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 0.5
+    if curl -sf http://localhost:18000/api/health | grep -q 'ok'; then ok=0; break; fi
+  done
   kill \$UVPID 2>/dev/null; wait \$UVPID 2>/dev/null
+  exit \$ok
 "
 
 echo ""
@@ -73,7 +77,7 @@ bold "Frontend"
 
 cd "$ROOT_DIR/frontend"
 
-check "Node 18+" bash -c "node --version | grep -qE 'v(18|19|20|21|22|23|24)'"
+check "Node 18+" bash -c "[ \"\$(node -p 'process.versions.node.split(\".\")[0]')\" -ge 18 ]"
 
 if [ ! -d node_modules ]; then
   echo "  … installing npm packages"

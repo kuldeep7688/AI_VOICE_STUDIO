@@ -1,6 +1,6 @@
 # gRPC NIM Client Implementation Plan
 
-> **Status:** Planned | **Depends on:** feat-log-* | **Source:** NVIDIA skills repo (riva-tts, riva-asr)
+> **Status:** Completed (merged in PR #1) | **Depends on:** feat-log-* | **Source:** NVIDIA skills repo (riva-tts, riva-asr)
 
 ## Context
 

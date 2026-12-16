@@ -35,6 +35,16 @@ export function useJobPolling(jobId: string | null) {
   useEffect(() => {
     if (!jobId) return;
 
+    // Don't show the previous job's result/error while the new one starts.
+    setState({
+      status: 'queued',
+      progress: 0,
+      step: null,
+      steps_completed: 0,
+      total_steps: 1,
+      result: null,
+      error: null,
+    });
     log.info(`Start polling job=${jobId}`);
 
     const poll = async () => {

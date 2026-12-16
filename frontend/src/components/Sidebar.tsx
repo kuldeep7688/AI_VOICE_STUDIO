@@ -2,8 +2,16 @@ import { useAppContext } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
 import type { Screen } from '../context/AppContext';
 import { Icon } from './ui/Icon';
+import { useBackendHealth } from '../hooks/useBackendHealth';
+import { REPO_URL } from '../lib/projectInfo';
+
+const HELP_URL = `${REPO_URL}#readme`;
+
+const HEALTH_LABEL = { checking: 'Checking…', online: 'Backend online', offline: 'Backend offline' } as const;
+const HEALTH_DOT = { checking: 'bg-outline', online: 'bg-(--voice-green)', offline: 'bg-error' } as const;
 
 const NAV_ITEMS: { id: Screen; label: string; icon: string }[] = [
+  { id: 'home', label: 'Home', icon: 'home' },
   { id: 'studio-recorder', label: 'Studio', icon: 'mic_external_on' },
   { id: 'voice-cloning', label: 'Cloning', icon: 'settings_voice' },
   { id: 'library', label: 'Library', icon: 'library_music' },
@@ -12,6 +20,7 @@ const NAV_ITEMS: { id: Screen; label: string; icon: string }[] = [
 export function Sidebar() {
   const { activeScreen, setActiveScreen } = useAppContext();
   const { theme, toggleTheme } = useTheme();
+  const { health, recheck } = useBackendHealth();
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 flex flex-col bg-surface border-r border-outline/20 select-none z-30">
@@ -30,14 +39,6 @@ export function Sidebar() {
             </p>
           </div>
         </div>
-      </div>
-
-      {/* New Project */}
-      <div className="px-4 pb-4">
-        <button className="btn-press w-full py-3 rounded-lg bg-primary text-on-primary font-semibold text-[13px] flex items-center justify-center gap-2">
-          <Icon name="add" size={18} />
-          New Project
-        </button>
       </div>
 
       {/* Nav */}
@@ -64,14 +65,24 @@ export function Sidebar() {
       {/* Footer */}
       <div className="px-4 py-3 border-t border-outline/20">
         <div className="flex items-center justify-between">
-          <button className="flex items-center gap-2 text-xs text-on-surface-variant hover:text-on-surface transition-colors">
-            <Icon name="analytics" size={16} />
-            Status
+          <button
+            onClick={recheck}
+            title="Click to check again"
+            aria-live="polite"
+            className="flex items-center gap-2 text-xs text-on-surface-variant hover:text-on-surface transition-colors"
+          >
+            <span className={`w-2 h-2 rounded-full ${HEALTH_DOT[health]}`} />
+            {HEALTH_LABEL[health]}
           </button>
-          <button className="flex items-center gap-2 text-xs text-on-surface-variant hover:text-on-surface transition-colors">
+          <a
+            href={HELP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 text-xs text-on-surface-variant hover:text-on-surface transition-colors"
+          >
             <Icon name="help_outline" size={16} />
             Help
-          </button>
+          </a>
         </div>
         {/* Theme toggle */}
         <button

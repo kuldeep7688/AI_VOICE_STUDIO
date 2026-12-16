@@ -14,11 +14,33 @@ const log = createLogger('library');
 
 export function LibraryScreen() {
   const [activeTab, setActiveTab] = useState<'voices' | 'clips'>('voices');
-  const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  // `nonce` makes a repeat click on the same item restart playback.
+  const [playing, setPlaying] = useState<{ url: string; title: string; nonce: number } | null>(null);
   const { setActiveScreen } = useAppContext();
 
-  const { voices, remove: removeVoice } = useVoices();
+  const { voices, remove: removeVoice, rename: renameVoice } = useVoices();
   const { clips, remove: removeClip } = useClips();
+
+  const play = useCallback((url: string, title: string) => {
+    setPlaying(prev => ({ url, title, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
+
+  const confirmDeleteVoice = useCallback((id: string, name: string) => {
+    if (!window.confirm(`Delete the voice "${name}"? This can't be undone.`)) return;
+    if (playing?.url.includes(id)) setPlaying(null);
+    removeVoice(id);
+  }, [removeVoice, playing]);
+
+  const handleRename = useCallback(async (id: string, name: string) => {
+    await renameVoice(id, name);
+    // keep the player bar title in step if this voice is playing
+    setPlaying(prev => (prev && prev.url.includes(id) ? { ...prev, title: name } : prev));
+  }, [renameVoice]);
+
+  const confirmDeleteClip = useCallback((id: string, name: string) => {
+    if (!window.confirm(`Delete the clip "${name}"? This can't be undone.`)) return;
+    removeClip(id);
+  }, [removeClip]);
 
   return (
     <>
@@ -49,12 +71,16 @@ export function LibraryScreen() {
                 key={v.id}
                 id={v.id}
                 name={v.name}
-                filename={v.filename}
+                audio_url={v.audio_url}
+                builtin={v.builtin}
+                attribution={v.attribution}
                 duration_secs={v.duration_secs}
                 created_at={v.created_at}
                 colorIndex={i}
-                onPlay={setPlayingUrl}
-                onDelete={removeVoice}
+                isPlaying={playing?.url === v.audio_url}
+                onPlay={play}
+                onDelete={confirmDeleteVoice}
+                onRename={handleRename}
               />
             ))}
             {/* Clone New Voice add card */}
@@ -76,7 +102,7 @@ export function LibraryScreen() {
                   onClick={() => setActiveScreen('voice-cloning')}
                   className="btn-press px-4 py-2 rounded-lg bg-primary text-on-primary text-[13px] font-semibold"
                 >
-                  Go to Studio
+                  Go to Voice Cloning
                 </button>
               </div>
             )}
@@ -106,8 +132,8 @@ export function LibraryScreen() {
                         duration_secs={c.duration_secs}
                         created_at={c.created_at}
                         colorIndex={i}
-                        onPlay={setPlayingUrl}
-                        onDelete={removeClip}
+                        onPlay={play}
+                        onDelete={confirmDeleteClip}
                       />
                     ))}
                   </tbody>
@@ -129,7 +155,11 @@ export function LibraryScreen() {
         )}
       </div>
 
-      <AudioPlaybackBar audioUrl={playingUrl} />
+      {playing && (
+        <div className="sticky bottom-0 pt-4 pb-1 bg-linear-to-t from-(--bg) via-(--bg) to-transparent">
+          <AudioPlaybackBar key={playing.nonce} audioUrl={playing.url} title={playing.title} autoPlay onClose={() => setPlaying(null)} />
+        </div>
+      )}
     </>
   );
 }
