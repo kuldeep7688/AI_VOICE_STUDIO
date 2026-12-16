@@ -118,7 +118,7 @@ bash init.sh
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env  # add your NVIDIA_API_KEY
+cp .env.example .env  # add your NVIDIA_API_KEY; other settings are listed there
 uvicorn main:app --reload
 
 # Frontend (http://localhost:5173, proxies /api and /audio to :8000)
@@ -126,19 +126,6 @@ cd frontend
 npm install
 npm run dev
 ```
-
-### Configuration (`backend/.env`)
-
-| Variable | Default | Notes |
-|----------|---------|-------|
-| `NVIDIA_API_KEY` | — | Required |
-| `STORAGE_DIR` | `./uploads` | Where audio files are stored |
-| `GRPC_SERVER` | `grpc.nvcf.nvidia.com:443` | NIM gRPC endpoint |
-| `TTS_FUNCTION_ID` / `ASR_FUNCTION_ID` / `BNR_FUNCTION_ID` / `NMT_FUNCTION_ID` | auto-discovered | Set these to pin specific NVCF functions (TTS = magpie-tts-zeroshot, ASR = whisper-large-v3, NMT = riva-translate-1.6b) |
-| `MAX_UPLOAD_SIZE_BYTES` | `16777216` (16 MB) | Larger uploads get a 413 |
-| `MAX_VOICE_SAMPLE_DURATION_SECS` | `15` | Longer voice samples get a 400 |
-| `JOB_EXPIRY_SECONDS` / `JOB_CLEANUP_INTERVAL_SECONDS` | `3600` / `900` | Finished jobs are dropped from memory after this |
-| `LOG_LEVEL` / `LOG_FORMAT` / `LOG_FILE` | `INFO` / `text` / — | Logging |
 
 ## Development
 
