@@ -2,13 +2,13 @@
 
 A FastAPI + React app for exploring Nvidia's speech and audio models. Record, clone, clean, transcribe, translate, and re-voice audio with a studio-style UI.
 
-Single-user local app: no authentication, no database. Audio and metadata are stored on the local filesystem.
+Single-user local app: no authentication, no database.
 
 > **Built on NVIDIA's free API.** This project is possible because NVIDIA offers its speech models to developers for free through the [API Catalog](https://build.nvidia.com). Speech recognition, translation, voice cloning and noise removal all run on NVIDIA's hosted endpoints, so you need no GPU, no model downloads and no paid plan, just a free developer key. Thank you, NVIDIA.
 
 ## Tech Stack
 
-- **Backend**: FastAPI (Python 3.11+), gRPC calls to hosted Nvidia NIM functions via `nvidia-riva-client`, in-memory async job queue
+- **Backend**: FastAPI, gRPC calls to hosted Nvidia NIM functions via `nvidia-riva-client`, in-memory async job queue
 - **Frontend**: React 19 + TypeScript (strict) on Vite, TailwindCSS v4, Web Audio API, MediaRecorder API
 - **Testing / tooling**: pytest + httpx (backend), Vitest + React Testing Library (frontend), ruff, oxlint
 - **Storage**: Local filesystem (`backend/uploads/`, `backend/data/`)
@@ -17,51 +17,46 @@ Single-user local app: no authentication, no database. Audio and metadata are st
 
 | Model | Purpose |
 |-------|---------|
-| `magpie-tts-zeroshot` | Zero-shot voice cloning: speak any text in a sampled voice (en, fr, es, de, hi) |
-| `whisper-large-v3` | Speech-to-text in any of the 5 languages (language auto-detected), and speech → English |
-| `riva-translate-1.6b` | Text translation between the 5 languages |
-| `bnr` (Background Noise Removal) | Clean up noisy recordings |
+| `magpie-tts-zeroshot` | Voice cloning: speaks text in a voice taken from a short sample |
+| `whisper-large-v3` (OpenAI) | Speech to text, and speech → English |
+| `riva-translate-1.6b` | Text translation |
+| `bnr` (Background Noise Removal) | Noise removal |
 
-All four are hosted NIMs in the NVIDIA API Catalog, called over gRPC (`grpc.nvcf.nvidia.com`) with a free developer API key from build.nvidia.com. Trial keys are rate-limited and subject to the NVIDIA API Trial Terms. Nothing here needs NVIDIA AI Enterprise or a paid plan.
-
-NVCF function IDs for these models are looked up automatically at startup using your API key. You can also set them yourself in `.env`.
+All four are hosted NIMs, called over gRPC (`grpc.nvcf.nvidia.com`). Trial keys are rate-limited and subject to the NVIDIA API Trial Terms.
 
 **Long recordings:** the backend sends Whisper pieces of at most 25 s, cut at pauses, because the hosted model can drop words at its own 30 s boundaries. Hindi is re-run in 6 s pieces because Whisper stops after about 20 Hindi words per window. Details: `docs/design-docs/architecture.md` → "Model selection".
 
-**Limits (measured 2026-12-16):** Studio takes up to ~3 min (16 MB); Clean, Transcribe and Translate have no length limit of their own. A 170 s take ran all 4 steps to French in 38 s and gave 219 s of re-voiced speech. Cloning text is capped at 5,000 characters, which gives ~5 min of speech (4,989 chars → 304 s in 18 s). Voice samples: 15 s.
+**Limits (measured 2026-12-16):** uploads up to 16 MB, which is ~3 min of Studio recording; Clean, Transcribe and Translate have no length limit of their own. A 170 s take ran all 4 steps to French in 38 s and gave 219 s of re-voiced speech. Cloning text is capped at 5,000 characters, which gives ~5 min of speech (4,989 chars → 304 s in 18 s). Voice samples: 15 s.
 
 ## Languages
 
 Five languages work end to end. Each was tested live in every feature.
 
-| Language | Transcribe | Translate (from and to) | Clone & re-voice | Sample voice |
-|----------|:----------:|:-----------------------:|:----------------:|--------------|
-| English | ✓ | ✓ | ✓ | female, male |
-| French | ✓ | ✓ | ✓ | female |
-| Spanish | ✓ | ✓ | ✓ | male |
-| German | ✓ | ✓ | ✓ | male |
-| Hindi | ✓ | ✓ | ✓ | — |
+| Language | Transcribe | Translate (from and to) | Clone & re-voice |
+|----------|:----------:|:-----------------------:|:----------------:|
+| English | ✓ | ✓ | ✓ |
+| French | ✓ | ✓ | ✓ |
+| Spanish | ✓ | ✓ | ✓ |
+| German | ✓ | ✓ | ✓ |
+| Hindi | ✓ | ✓ | ✓ |
 
-- **Transcribe** detects the spoken language for you.
-- **Translate** works between any two of the five (through English).
-- **Any voice can speak all five.** That includes your own and the samples; for example, the English sample voices speak German and Hindi.
-- Re-voice without Translate speaks English (Whisper doesn't report the language it heard).
+Any voice can speak all five, your own and the samples alike. Re-voice without Translate speaks English, because Whisper doesn't report the language it heard.
 
 **How translation works:** Whisper produces the original-language transcript and an English version in parallel. For English targets, that English text is the result. For other targets, `riva-translate-1.6b` translates the English text. Riva Translate has no source-language auto-detect, so English is the pivot.
 
 ## Features
 
-- **Voice cloning**: record or upload a short sample (up to 15 s), then hear any text spoken in that voice in any of the 5 languages
+- **Voice cloning**: record or upload a short sample, then hear any text spoken in that voice
 - **Noise removal**: clean background noise out of a recording
 - **Transcription**: turn speech into text, with the language detected for you
-- **Translation**: translate speech between English, French, Spanish, German and Hindi
+- **Translation**: translate speech between any two of the 5 languages
 - **Re-voicing**: speak the transcript or translation in a cloned voice, so a recording comes out in another language in your own voice
 - **Studio pipeline**: record a take and run any mix of clean → transcribe → translate → re-voice in one go
 - **Voice library**: save, rename, play and delete voices and generated clips; 5 free [sample voices](#sample-voices) are built in
 
 ## How the API Works
 
-Uploads must be 16-bit PCM WAV (stereo is mixed to mono) and at most 16 MB. In the Studio that is about 3 minutes (the browser sends mono 16-bit WAV at the device rate, usually 48 kHz). Voice samples must be 15 s or shorter. Bad uploads are rejected straight away with a 400 (or 413 for size) and a plain-language `detail`.
+Uploads must be 16-bit PCM WAV (stereo is mixed to mono) and within the [limits](#nvidia-models-used) above. Bad uploads are rejected straight away with a 400 (or 413 for size) and a plain-language `detail`.
 
 Every processing endpoint is asynchronous. The `POST` request returns a `job_id` right away. Poll `GET /api/jobs/{job_id}` until `status` is `done` or `failed`. The finished job's `result` holds `audio_url`, `text`, and/or `translated_text`. Jobs expire after 1 hour.
 
@@ -83,11 +78,11 @@ Every processing endpoint is asynchronous. The `POST` request returns a `job_id`
 | `DELETE` | `/api/clips/{clip_id}` | Delete a clip |
 | `GET` | `/api/models` | List models in use |
 | `GET` | `/api/health` | Health check |
-| `GET` | `/audio/{voices,clips,recordings}/...` | Serve stored audio files |
+| `GET` | `/audio/...` | Serve stored audio files and the sample voices (`/audio/samples/...`) |
 
 ## Sample Voices
 
-Five ready-made voices ship with the app (`backend/sample_voices/`), so anyone can clone straight away without recording. They are listed first everywhere, marked **Sample voice · CC BY 4.0**, and are read-only.
+Five ready-made voices ship with the app (`backend/sample_voices/`), so anyone can clone straight away without recording. They are listed first, marked **Sample voice · CC BY 4.0**, and are read-only.
 
 | Voice | Source | Speaker |
 |-------|--------|---------|
@@ -97,23 +92,19 @@ Five ready-made voices ship with the app (`backend/sample_voices/`), so anyone c
 | Sample · Spanish (male) | Multilingual LibriSpeech | 3468 |
 | Sample · German (male) | Multilingual LibriSpeech | 4705 |
 
-Each clip is 8.5–9.7 s of a volunteer reader from [LibriVox](https://librivox.org) public-domain audiobook recordings. We picked them for clean recordings (each clone was checked by transcribing it back). `backend/sample_voices/manifest.json` records the exact utterance each one came from.
+Each is a volunteer reader from [LibriVox](https://librivox.org) public-domain audiobook recordings, picked for clean audio (each clone was checked by transcribing it back). `backend/sample_voices/manifest.json` records the exact utterance each one came from.
 
 ### Credits
 
 - **LibriTTS-R**: Y. Koizumi et al., "LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus", 2023. https://www.openslr.org/141/, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Multilingual LibriSpeech (MLS)**: V. Pratap et al., "MLS: A Large-Scale Multilingual Dataset for Speech Research", 2020. https://www.openslr.org/94/, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Changes made:** each clip was cut to under 10 s at a pause, resampled to 24 kHz mono 16-bit WAV, and volume-matched.
-- The models are provided by NVIDIA through the [NVIDIA API Catalog](https://build.nvidia.com) (see above). Whisper is by OpenAI.
 
 ## Setup
 
 Requirements: Python 3.11+, Node 18+, and an [Nvidia API key](https://build.nvidia.com).
 
 ```bash
-# Optional: check the whole environment (venv, deps, server boot, typecheck, build)
-bash init.sh
-
 # Backend (http://localhost:8000)
 cd backend
 python -m venv venv && source venv/bin/activate
@@ -150,8 +141,8 @@ The code layout, API design and job system are described in [`docs/design-docs/a
 
 These features are not built yet:
 
-- Preset-voice TTS (`magpie-tts-multilingual`), for speech without a saved voice. Cloned voices already speak all 5 languages. Hosted `chatterbox-multilingual-tts` can't clone (it rejects voice prompts)
-- Pick the spoken language for Transcribe (today it is auto-detected) and for Re-voice without Translate (today English)
+- Preset-voice TTS (`magpie-tts-multilingual`), for speech without a saved voice. Hosted `chatterbox-multilingual-tts` can't clone (it rejects voice prompts)
+- Pick the spoken language for Transcribe and for Re-voice without Translate
 - Real-time streaming ASR and push-to-talk voice chat over WebSocket (`nemotron-asr-streaming` + LLM + TTS)
 - Lip-Sync Studio (`LipSync`): sync a speaking-face video to generated audio
 - Waveform trim/crop editor, playlist, keyboard shortcuts
