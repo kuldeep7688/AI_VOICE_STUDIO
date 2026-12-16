@@ -132,54 +132,6 @@ Each clip is 8.5–9.7 s of a volunteer reader from [LibriVox](https://librivox.
 - **Changes made:** each clip was cut to under 10 s at a pause, resampled to 24 kHz mono 16-bit WAV, and volume-matched.
 - The models are provided by NVIDIA through the [NVIDIA API Catalog](https://build.nvidia.com) (see above). Whisper is by OpenAI.
 
-## Project Structure
-
-```
-ai-voice-studio/
-├── backend/
-│   ├── main.py              # FastAPI app, routers, static /audio mount, startup discovery
-│   ├── config.py            # Settings loaded from .env
-│   ├── nvidia_client.py     # gRPC client for NIM (ASR, NMT, TTS, BNR) + function-id discovery
-│   ├── job_manager.py       # In-memory job queue with auto-expiry
-│   ├── models.py            # Pydantic schemas
-│   ├── routers/
-│   │   ├── tts.py           # /tts/clone
-│   │   ├── asr.py           # /asr, /asr/translate
-│   │   ├── cleanup.py       # /clean
-│   │   ├── studio.py        # /studio/pipeline
-│   │   ├── library.py       # /voices, /clips
-│   │   ├── jobs.py          # /jobs/{id}
-│   │   └── uploads.py       # Shared upload checks (WAV format, size, duration → 400/413)
-│   ├── services/
-│   │   ├── audio_service.py # WAV parsing, duration, stereo → mono
-│   │   ├── sample_voices.py # Built-in sample voices (read-only)
-│   │   └── storage.py       # File storage for voices and clips
-│   ├── sample_voices/       # 5 built-in CC BY 4.0 voices + manifest.json (tracked in git)
-│   ├── data/                # Voice/clip metadata JSON (generated)
-│   ├── uploads/             # voices/, clips/, recordings/ (generated)
-│   └── tests/
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Home/            # Landing screen: overview, pipeline, models, limits, repo link
-│   │   │   ├── VoiceCloning/    # Sample input (record / upload / drag & drop), voice picker, text + language, generate
-│   │   │   ├── StudioRecorder/  # Recorder screen, live waveform, stage results
-│   │   │   ├── Library/         # Voice cards, clip rows
-│   │   │   ├── common/          # Audio player, playback bar, error banner
-│   │   │   └── ui/              # Design-system primitives (Button, Knob, Panel, ...)
-│   │   ├── context/             # AppContext, ThemeContext
-│   │   ├── hooks/               # useRecorder, useAudioPlayer, useJobPolling, useVoices, useClips,
-│   │   │                        # useWaveformPeaks, useBackendHealth
-│   │   ├── lib/                 # api.ts (all backend calls), logger, blob utils (WAV + gain/comp), languages,
-│   │   │                        # projectInfo (repo URL, models, limits shown on Home)
-│   │   └── App.tsx
-│   └── tests/
-├── docs/                    # Product specs, design docs, exec plans
-├── notebooks/               # NIM model exploration notebook
-├── init.sh                  # Environment + build sanity check
-└── README.md
-```
-
 ## Setup
 
 Requirements: Python 3.11+, Node 18+, and an [Nvidia API key](https://build.nvidia.com).
@@ -230,6 +182,8 @@ cd frontend && npx tsc --noEmit
 cd frontend && npm run lint
 cd frontend && npm run build
 ```
+
+The code layout, API design and job system are described in [`docs/design-docs/architecture.md`](docs/design-docs/architecture.md).
 
 ## Roadmap / Ideas
 
