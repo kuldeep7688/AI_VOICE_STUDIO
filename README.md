@@ -51,33 +51,13 @@ Five languages work end to end. Each was tested live in every feature.
 
 ## Features
 
-### Home
-- The screen the app opens on: what the project does, buttons into each screen, how the pipeline steps work, the 4 models (with links to their build.nvidia.com pages), the measured limits, and a link to the GitHub repo
-- Also: a thank-you note for NVIDIA's free API, a table of the 5 supported languages, and credits for the sample voices
-
-### Voice Cloning Workshop
-- **Voice sample**: record from the microphone, or upload or drag & drop an audio file (up to 15s); preview it with its waveform and duration
-- **Save voices**: name a sample and save it to the voice library
-- **Generate**: type text, pick its language, and hear it spoken in the cloned voice (`magpie-tts-zeroshot`); export the clip as WAV
-
-### Studio Recorder
-Record from the browser microphone (with pause/resume and a live waveform) or upload a file. Preview the take, set input Gain (±12 dB) and Compression (1:1–8:1) with the knobs, then run any combination of these pipeline stages:
-- **Clean**: remove background noise with BNR
-- **Transcribe**: convert speech to text with Whisper (runs on the original audio, not the cleaned audio, because BNR artefacts hurt accuracy)
-- **Translate**: translate the speech into English, French, Spanish, German, or Hindi
-- **Re-voice**: speak the translation (or the transcript) in a saved cloned voice, in the target language
-
-The button shows which step is running. If a step fails, the results of the steps that finished stay visible.
-
-### Asset Library
-- Browse saved voices (with their real waveforms) and generated clips; ▶ plays straight away in a bottom player bar
-- Rename a voice in place (✎, Enter to save, Esc to cancel); delete asks for confirmation
-- The 5 built-in [sample voices](#sample-voices) come first, marked **Sample voice · CC BY 4.0** (hover for the full credit). They can be played and cloned but not renamed or deleted. They also appear first in the Cloning picker and in the Studio's "Re-voice with" list (as a "Sample voices" group)
-
-### UX
-- Dark theme by default, with a light theme toggle
-- Background jobs with progress polling (every 2s) and dismissable error banners with plain-language messages
-- Backend status indicator in the sidebar; API Docs link to the FastAPI `/docs` page
+- **Voice cloning**: record or upload a short sample (up to 15 s), then hear any text spoken in that voice in any of the 5 languages
+- **Noise removal**: clean background noise out of a recording
+- **Transcription**: turn speech into text, with the language detected for you
+- **Translation**: translate speech between English, French, Spanish, German and Hindi
+- **Re-voicing**: speak the transcript or translation in a cloned voice, so a recording comes out in another language in your own voice
+- **Studio pipeline**: record a take and run any mix of clean → transcribe → translate → re-voice in one go
+- **Voice library**: save, rename, play and delete voices and generated clips; 5 free [sample voices](#sample-voices) are built in
 
 ## How the API Works
 
