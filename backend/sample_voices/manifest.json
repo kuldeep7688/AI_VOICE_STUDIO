@@ -1,0 +1,95 @@
+{
+  "created_at": "2026-12-16T00:00:00+00:00",
+  "voices": [
+    {
+      "id": "sample-en-female",
+      "name": "Sample · English (female)",
+      "language": "en",
+      "file": "en-female.wav",
+      "duration_secs": 9.04,
+      "source": {
+        "dataset": "LibriTTS-R",
+        "authors": "Koizumi et al., 2023",
+        "url": "https://www.openslr.org/141/",
+        "origin": "LibriVox public-domain audiobook recordings",
+        "speaker_id": "4970",
+        "utterance_id": "4970_29095_000003_000000"
+      },
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "LibriTTS-R (Koizumi et al., 2023), speaker 4970, from LibriVox public-domain audiobook recordings. CC BY 4.0. Trimmed to under 10 s, resampled to 24 kHz mono and volume-matched."
+    },
+    {
+      "id": "sample-en-male",
+      "name": "Sample · English (male)",
+      "language": "en",
+      "file": "en-male.wav",
+      "duration_secs": 8.83,
+      "source": {
+        "dataset": "LibriTTS-R",
+        "authors": "Koizumi et al., 2023",
+        "url": "https://www.openslr.org/141/",
+        "origin": "LibriVox public-domain audiobook recordings",
+        "speaker_id": "908",
+        "utterance_id": "908_157963_000004_000000"
+      },
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "LibriTTS-R (Koizumi et al., 2023), speaker 908, from LibriVox public-domain audiobook recordings. CC BY 4.0. Trimmed to under 10 s, resampled to 24 kHz mono and volume-matched."
+    },
+    {
+      "id": "sample-fr-female",
+      "name": "Sample · French (female)",
+      "language": "fr",
+      "file": "fr-female.wav",
+      "duration_secs": 8.48,
+      "source": {
+        "dataset": "Multilingual LibriSpeech (MLS)",
+        "authors": "Pratap et al., 2020",
+        "url": "https://www.openslr.org/94/",
+        "origin": "LibriVox public-domain audiobook recordings",
+        "speaker_id": "2154",
+        "utterance_id": "2154_1167_000015"
+      },
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Multilingual LibriSpeech (MLS) (Pratap et al., 2020), speaker 2154, from LibriVox public-domain audiobook recordings. CC BY 4.0. Trimmed to under 10 s, resampled to 24 kHz mono and volume-matched."
+    },
+    {
+      "id": "sample-es-male",
+      "name": "Sample · Spanish (male)",
+      "language": "es",
+      "file": "es-male.wav",
+      "duration_secs": 9.7,
+      "source": {
+        "dataset": "Multilingual LibriSpeech (MLS)",
+        "authors": "Pratap et al., 2020",
+        "url": "https://www.openslr.org/94/",
+        "origin": "LibriVox public-domain audiobook recordings",
+        "speaker_id": "3468",
+        "utterance_id": "3468_1378_000022"
+      },
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Multilingual LibriSpeech (MLS) (Pratap et al., 2020), speaker 3468, from LibriVox public-domain audiobook recordings. CC BY 4.0. Trimmed to under 10 s, resampled to 24 kHz mono and volume-matched."
+    },
+    {
+      "id": "sample-de-male",
+      "name": "Sample · German (male)",
+      "language": "de",
+      "file": "de-male.wav",
+      "duration_secs": 9.6,
+      "source": {
+        "dataset": "Multilingual LibriSpeech (MLS)",
+        "authors": "Pratap et al., 2020",
+        "url": "https://www.openslr.org/94/",
+        "origin": "LibriVox public-domain audiobook recordings",
+        "speaker_id": "4705",
+        "utterance_id": "4705_13109_000026"
+      },
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Multilingual LibriSpeech (MLS) (Pratap et al., 2020), speaker 4705, from LibriVox public-domain audiobook recordings. CC BY 4.0. Trimmed to under 10 s, resampled to 24 kHz mono and volume-matched."
+    }
+  ]
+}

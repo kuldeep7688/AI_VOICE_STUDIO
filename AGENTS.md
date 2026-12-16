@@ -72,12 +72,15 @@ docs/
 │   ├── index.md
 │   ├── core-beliefs.md
 │   ├── architecture.md
-│   └── ai-voice-studio-mvp-design.md
+│   ├── ai-voice-studio-mvp-design.md
+│   └── 2026-07-18-stitch-studio-ui.md
 ├── exec-plans/
-│   ├── active/
-│   │   └── 2026-07-06-comprehensive-logging.md
+│   ├── active/              # (empty: no plan in progress)
 │   ├── completed/
 │   │   ├── 2026-07-06-ai-voice-studio-mvp.md
+│   │   ├── 2026-07-06-comprehensive-logging.md
+│   │   ├── 2026-07-18-grpc-nim-client.md
+│   │   └── 2026-07-18-stitch-studio-ui.md
 │   └── tech-debt-tracker.md
 ├── generated/
 │   └── db-schema.md

@@ -16,6 +16,9 @@ export function Icon({
 }: Props) {
   return (
     <span
+      // Decorative: the ligature text ("stop", "check") must not leak into
+      // the accessible name of the button/label around it.
+      aria-hidden="true"
       className={`material-symbols-outlined inline-flex items-center justify-center select-none ${className}`}
       style={{
         fontSize: size,

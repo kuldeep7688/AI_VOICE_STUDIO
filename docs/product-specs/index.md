@@ -15,7 +15,7 @@ A studio-style web app for exploring Nvidia's speech and audio AI models. Record
 #### Studio Recorder
 - Record audio from browser microphone with live waveform visualization
 - **Clean:** Remove background noise via BNR model
-- **Transcribe:** Convert speech to text via canary-1b ASR
+- **Transcribe:** Convert speech to text via Whisper large-v3
 - **Translate:** Transcribe in source language, get translated text
 - **Re-voice:** Take transcribed text and regenerate with a different AI voice
 - All stages run as a configurable pipeline
@@ -56,16 +56,16 @@ Record audio → Check "Translate" + select French → Check "Re-voice"
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18, Vite, TypeScript, TailwindCSS |
+| Frontend | React 19, Vite, TypeScript (strict), TailwindCSS v4 |
 | Backend | FastAPI, Python 3.11+, Uvicorn |
-| APIs | httpx (async), multipart file uploads |
+| APIs | gRPC to NVIDIA NVCF (nvidia-riva-client), httpx for function discovery, multipart file uploads |
 | Storage | Local filesystem |
-| AI Models | Nvidia NIM: magpie-tts-zeroshot, canary-1b-asr, bnr |
+| AI Models | Nvidia NIM: magpie-tts-zeroshot, whisper-large-v3, riva-translate-1.6b, bnr |
 
 ### Design Decisions
 
 - No authentication (single-user local tool)
 - Polling for async operations (POST → job_id → poll)
 - In-memory job queue (no external dependencies)
-- Tabbed studio UI (dark theme, TailwindCSS)
+- Studio UI with a sidebar (Studio / Cloning / Library), dark theme by default plus a light theme
 - Local file storage under backend/uploads/

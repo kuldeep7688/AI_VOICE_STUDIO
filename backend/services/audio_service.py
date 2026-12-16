@@ -1,8 +1,8 @@
+import array
 import io
 import struct
 import wave
 import logging
-from config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -80,20 +80,26 @@ def get_duration_secs(audio_bytes: bytes) -> float:
 
 
 def convert_to_mono_wav(audio_bytes: bytes) -> bytes:
+    """Return a mono 16-bit PCM WAV (what the NIM ASR/TTS clients expect).
+
+    Mono 16-bit input is returned unchanged; multi-channel 16-bit is averaged
+    frame by frame. Other sample formats are rejected.
+    """
     info = _walk_chunks(audio_bytes)
-    sample_rate, channels, bits_per_sample = info["sample_rate"], info["channels"], info["bits_per_sample"]
+    sample_rate, channels, bits = info["sample_rate"], info["channels"], info["bits_per_sample"]
+    if bits != 16:
+        raise AudioValidationError(f"Unsupported WAV format: {bits}-bit (use 16-bit PCM)")
     if channels == 1:
         return audio_bytes
-    raw_data = audio_bytes[info["data_offset"]:info["data_offset"] + info["data_size"]]
-    if bits_per_sample == 16:
-        samples = struct.unpack(f"<{len(raw_data) // 2}h", raw_data)
-        mono = struct.pack(f"<{len(samples) // channels}h", *[sum(samples[i::channels]) // channels for i in range(channels)])
-    else:
-        mono = raw_data
+    raw = audio_bytes[info["data_offset"]:info["data_offset"] + info["data_size"]]
+    samples = array.array("h", raw[: len(raw) - len(raw) % (2 * channels)])
+    mono = array.array("h", (
+        sum(samples[f:f + channels]) // channels for f in range(0, len(samples), channels)
+    ))
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
-        w.setsampwidth(bits_per_sample // 8)
+        w.setsampwidth(2)
         w.setframerate(sample_rate)
-        w.writeframes(mono)
+        w.writeframes(mono.tobytes())
     return buf.getvalue()

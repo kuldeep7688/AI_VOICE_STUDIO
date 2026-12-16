@@ -4,7 +4,7 @@ import { createLogger } from '../lib/logger';
 
 const log = createLogger('app');
 
-export type Screen = 'voice-cloning' | 'studio-recorder' | 'library';
+export type Screen = 'home' | 'voice-cloning' | 'studio-recorder' | 'library';
 
 interface AppContextType {
   activeScreen: Screen;
@@ -14,7 +14,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [activeScreen, setActiveScreen] = useState<Screen>('voice-cloning');
+  const [activeScreen, setActiveScreen] = useState<Screen>('home');
 
   const handleSetActiveScreen = useCallback((screen: Screen) => {
     log.info(`Navigate: ${screen}`);

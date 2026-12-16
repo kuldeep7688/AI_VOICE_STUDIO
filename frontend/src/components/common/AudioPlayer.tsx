@@ -4,10 +4,15 @@ import { Icon } from '../ui/Icon';
 
 interface Props {
   audioUrl: string | null;
+  /** File name offered when exporting; omit to hide the Export button. */
+  downloadName?: string;
+  exportLabel?: string;
+  autoPlay?: boolean;
 }
 
-export function AudioPlayer({ audioUrl }: Props) {
-  const { isPlaying, duration, currentTime, volume, play, pause, seek, setVolume } = useAudioPlayer(audioUrl);
+export function AudioPlayer({ audioUrl, downloadName, exportLabel = 'Export', autoPlay = false }: Props) {
+  const { isPlaying, duration, currentTime, volume, play, pause, seek, skip, setVolume } =
+    useAudioPlayer(audioUrl, { autoPlay });
 
   if (!audioUrl) return null;
 
@@ -17,37 +22,45 @@ export function AudioPlayer({ audioUrl }: Props) {
     <div className="glass-panel rounded-xl p-4">
       <div className="space-y-3">
         {/* Seek bar */}
-        <div className="relative h-1 bg-outline/30 rounded-full cursor-pointer group"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const pct = (e.clientX - rect.left) / rect.width;
-            seek(pct * duration);
+        <input
+          type="range"
+          aria-label="Seek"
+          min={0}
+          max={duration || 0}
+          step={0.01}
+          value={Math.min(currentTime, duration || 0)}
+          onChange={e => seek(Number(e.target.value))}
+          className="w-full h-1 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+          style={{
+            background: `linear-gradient(to right, var(--primary) ${progress}%, color-mix(in srgb, var(--outline) 30%, transparent) ${progress}%)`,
           }}
-        >
-          <div
-            className="absolute left-0 top-0 h-full bg-primary rounded-full transition-all duration-100"
-            style={{ width: `${progress}%` }}
-          />
-          <div
-            className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary shadow-[0_0_6px_rgba(148,218,50,0.6)] opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ left: `calc(${progress}% - 6px)` }}
-          />
-        </div>
+        />
 
         {/* Controls row */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
-            <button className="btn-press text-on-surface-variant hover:text-on-surface transition-colors">
-              <Icon name="skip_previous" size={20} filled />
+            <button
+              onClick={() => skip(-5)}
+              aria-label="Back 5 seconds"
+              title="Back 5 seconds"
+              className="btn-press text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <Icon name="replay_5" size={20} />
             </button>
             <button
               onClick={isPlaying ? pause : play}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
               className="btn-press w-10 h-10 flex items-center justify-center bg-primary hover:brightness-110 rounded-full text-on-primary transition-all"
             >
               <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={22} filled />
             </button>
-            <button className="btn-press text-on-surface-variant hover:text-on-surface transition-colors">
-              <Icon name="skip_next" size={20} filled />
+            <button
+              onClick={() => skip(5)}
+              aria-label="Forward 5 seconds"
+              title="Forward 5 seconds"
+              className="btn-press text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <Icon name="forward_5" size={20} />
             </button>
           </div>
 
@@ -59,6 +72,7 @@ export function AudioPlayer({ audioUrl }: Props) {
             <Icon name="volume_up" size={16} className="text-on-surface-variant" />
             <input
               type="range"
+              aria-label="Volume"
               min={0}
               max={1}
               step={0.01}
@@ -68,10 +82,16 @@ export function AudioPlayer({ audioUrl }: Props) {
             />
           </div>
 
-          <button className="btn-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline/30 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-[12px] font-mono">
-            <Icon name="download" size={14} />
-            Export Test Clip
-          </button>
+          {downloadName && (
+            <a
+              href={audioUrl}
+              download={downloadName}
+              className="btn-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline/30 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-[12px] font-mono whitespace-nowrap"
+            >
+              <Icon name="download" size={14} />
+              {exportLabel}
+            </a>
+          )}
         </div>
       </div>
     </div>

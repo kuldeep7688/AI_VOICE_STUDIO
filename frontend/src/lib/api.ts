@@ -21,12 +21,18 @@ interface JobResponse {
   created_at: string;
 }
 
-interface Voice {
+export interface Voice {
   id: string;
   name: string;
   filename: string;
   duration_secs: number;
   created_at: string;
+  /** Where to play the sample from (/audio/voices/… or /audio/samples/…). */
+  audio_url: string;
+  /** Built-in sample voice: read-only, shown first. */
+  builtin: boolean;
+  /** License credit for built-in samples. */
+  attribution?: string | null;
 }
 
 interface Clip {
@@ -38,11 +44,27 @@ interface Clip {
   source_job_id: string;
 }
 
+/** Turn a FastAPI error body ({detail: string | [{msg}]}) into one readable line. */
+export function errorMessageFromBody(status: number, text: string): string {
+  try {
+    const body = JSON.parse(text) as { detail?: unknown };
+    if (typeof body.detail === 'string') return body.detail;
+    if (Array.isArray(body.detail)) {
+      return body.detail
+        .map(d => (d && typeof d === 'object' && 'msg' in d ? String((d as { msg: unknown }).msg) : String(d)))
+        .join('; ');
+    }
+  } catch {
+    // not JSON — fall through
+  }
+  return text.trim() ? `Server error ${status}: ${text.slice(0, 200)}` : `Server error ${status}`;
+}
+
 async function handleResponse<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
     const text = await resp.text();
     log.error(`${resp.url} -> ${resp.status}: ${text.slice(0, 200)}`);
-    throw new Error(`API ${resp.status}: ${text}`);
+    throw new Error(errorMessageFromBody(resp.status, text));
   }
   if (resp.status === 204) return undefined as T;
   return resp.json();
@@ -68,34 +90,12 @@ async function apiCall<T>(
   }
 }
 
-export async function ttsClone(voiceId: string, text: string): Promise<string> {
+export async function ttsClone(voiceId: string, text: string, language = 'en'): Promise<string> {
   const resp = await apiCall<{ job_id: string }>(`${BASE}/tts/clone`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ voice_id: voiceId, text }),
+    body: JSON.stringify({ voice_id: voiceId, text, language }),
   }, text.length);
-  return resp.job_id;
-}
-
-export async function transcribe(audio: Blob): Promise<string> {
-  const form = new FormData();
-  form.append('audio', audio, 'recording.wav');
-  const resp = await apiCall<{ job_id: string }>(`${BASE}/asr`, { method: 'POST', body: form }, audio.size);
-  return resp.job_id;
-}
-
-export async function translate(audio: Blob, targetLanguage: string): Promise<string> {
-  const form = new FormData();
-  form.append('audio', audio, 'recording.wav');
-  form.append('target_language', targetLanguage);
-  const resp = await apiCall<{ job_id: string }>(`${BASE}/asr/translate`, { method: 'POST', body: form }, audio.size);
-  return resp.job_id;
-}
-
-export async function cleanAudio(audio: Blob): Promise<string> {
-  const form = new FormData();
-  form.append('audio', audio, 'recording.wav');
-  const resp = await apiCall<{ job_id: string }>(`${BASE}/clean`, { method: 'POST', body: form }, audio.size);
   return resp.job_id;
 }
 
@@ -130,6 +130,14 @@ export async function getVoices(): Promise<Voice[]> {
   return data.voices;
 }
 
+export async function renameVoice(voiceId: string, name: string): Promise<Voice> {
+  return apiCall<Voice>(`${BASE}/voices/${voiceId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+}
+
 export async function deleteVoice(voiceId: string): Promise<void> {
   await apiCall<void>(`${BASE}/voices/${voiceId}`, { method: 'DELETE' });
 }
@@ -141,4 +149,15 @@ export async function getClips(): Promise<Clip[]> {
 
 export async function deleteClip(clipId: string): Promise<void> {
   await apiCall<void>(`${BASE}/clips/${clipId}`, { method: 'DELETE' });
+}
+
+export const API_DOCS_URL = BASE.replace(/\/api$/, '/docs');
+
+export async function checkHealth(): Promise<boolean> {
+  try {
+    const resp = await fetch(`${BASE}/health`, { method: 'GET' });
+    return resp.ok;
+  } catch {
+    return false;
+  }
 }

@@ -235,3 +235,173 @@
 - **All Nvidia audio models require gRPC** (`grpc.nvcf.nvidia.com:443` with NVCF function IDs) — the REST HTTP URLs in the current nvidia_client.py are wrong and all audio endpoints will fail until rewritten
 - **Recording quality fix requires all 3 changes together:** DSP constraints + Opus 128kbps + no time-slicing — any one alone isn't enough
 - **blobToWav gotcha:** `AudioBuffer.getChannelData()` returns a live Float32Array view — must `new Float32Array(original)` to copy before `audioContext.close()` zeros it
+
+## Session 7 — 2026-12-15 (Full-app QA review, no code changes)
+
+**Time:** ~21:53–22:10 (local)
+
+### Done
+- Ran the full verification suite and a live end-to-end test against the real NVIDIA endpoints (macOS `say` speech samples: clean, noisy, voice sample)
+- Drove the whole UI in Playwright (fake mic fed from a WAV file), tested every button, knob and player control, both themes
+- Removed all test voices/clips created during the session from the library
+
+### Results
+- WORKS (live): BNR clean (noise floor 1991 → 19), Save Voice, TTS clone (ASR read back exact text), recording + live bar waveform, Clean-only pipeline, audio player play/pause/seek/volume, theme toggle + persistence, Library tabs, delete
+- BROKEN — blocker: hosted Canary-1B NVCF function `b0e8b4a5-…` is retired (404 for this key, not in catalog). Transcribe, Translate, and any pipeline with transcribe/translate/revoice fail with a raw gRPC NOT_FOUND
+  - Verified working replacements: ASR `ai-parakeet-tdt-0_6b-v2` (d3fe9151-…), `ai-whisper-large-v3`, `ai-parakeet-1_1b-rnnt-multilingual-asr`; translation `ai-riva-translate-1_6b` (0778f2eb-…) via `NeuralMachineTranslationClient`, fr/de/hi OK, Spanish needs `es-US`
+- Bugs found:
+  - Library voice card: Edit (pencil) button calls onDelete → deletes voice instantly, no confirm
+  - Second recording take ignored (Studio + Cloning): `recordingBlob`/`sampleBlob` only set when empty → pipeline re-runs on first take
+  - Cloned voice picker uses its own `useVoices()` instance → newly saved voice not shown until screen remount (but is silently selected)
+  - Error banner ✕ only clears screenError, never job errors; raw gRPC dumps shown to user
+  - Pipeline failure discards completed stage outputs in the UI
+  - ~70 Tailwind v3-style `x-[--var]` classes compile to invalid CSS in v4 (ErrorBanner, StageOutput, ClonedVoicePicker, TextInput, Panel, IconButton, VoiceTag, WaveformBars, AudioPlaybackBar)
+  - Library ▶ on a card doesn't play; it only loads a bottom bar (invisible play button) that needs a second press
+  - `rounded-full` mapped to 20px by @theme → large circles render as squircles
+  - Drag & drop advertised on upload card but not implemented; upload gives no visual confirmation
+- Non-functional controls: Gain/Comp knobs (hard-coded), Stop/Pause transport, Zoom ±, player Skip ⏮/⏭, Export Test Clip, New Project, Status, Help, Search, notifications, settings, avatar, API Docs, Support; "Live Transcription" + "Technical Specs" bars are placeholders
+- Tooling: pytest writes into the real library (3 junk voices per run; 40 orphan WAVs in uploads/voices); frontend tests fail on Node 25+/26 (built-in localStorage shadows jsdom; pass with `NODE_OPTIONS=--no-experimental-webstorage`); ruff 0.16 default rules report 67 issues (no ruff config in repo)
+- Dead code: RecordControls, PipelineStages, PipelineStageCard, JobPollingOverlay
+
+### Next Steps
+- Swap ASR/translate off Canary (decision pending with user), then fix the bug list above
+- Isolate pytest storage (tmp_path + settings override)
+
+### Learnings / Cautions
+- NVIDIA can retire hosted NVCF functions without notice; discovery silently keeps a stale ID in a long-running server
+## Session 8 — 2026-12-15 (Model swap + full bug-fix pass from the Session 7 QA)
+
+**Time:** ~22:10 (Session 7 end) – ~23:00 (local)
+
+### Done
+- **Models (live bake-off with the free developer key, real speech clips):** ASR → `whisper-large-v3`; translation → Whisper speech→English + `riva-translate-1.6b` (gRPC NMT) for other targets; TTS clone now takes a language; cleanup stays `bnr`. Full results and rejected candidates are in `docs/design-docs/architecture.md` → "Model selection"
+- **Backend:**
+  - Exact-name, ACTIVE-only function discovery (+ `NMT_FUNCTION_ID`)
+  - gRPC errors mapped to plain messages
+  - Pipeline transcribes the ORIGINAL audio (BNR output hurt Whisper), reuses the transcript for translation, re-voices in the target language, and stores partial results after every step
+  - Sentence-split before NMT (fixes "trimestrales.La")
+  - pytest storage isolated (autouse tmp storage + FakeNvidiaClient)
+  - `ruff.toml` added
+- **Frontend: every Session 7 bug fixed:**
+  - Recording: second take replaces the first; Stop/Pause/Resume work; the take preview shows waveform, duration, player and Export; take upload added
+  - Knobs: Gain/Comp interactive (drag, wheel, arrows, double-click reset, `role=slider`) and applied via OfflineAudioContext before upload
+  - Voice Cloning: drag & drop and sample confirmation; picker shares one `useVoices` and refreshes after a save; save errors shown; text-language select; Export clip; 15s limit enforced in the UI
+  - Results and errors: partial results shown on failure; dismissable job errors
+  - Library: edit-that-deleted button removed; deletes confirm; ▶ autoplays in a sticky bar with the item name and a close button; real waveforms
+  - Cleanup: Tailwind v4 class/radius fixes; dead components deleted; fake chrome removed (New Project, search, bell, settings, avatar, Support, Zoom, fake specs); Backend status, Help and API Docs work; icon ligatures `aria-hidden`
+- **Tooling:**
+  - `tests/setup.ts` restores jsdom localStorage (Node 25+)
+  - init.sh fixed (`((PASS++))` under `set -e`, no `timeout` on macOS, Node ≥18 check, false API-key warning)
+- **Tests:** backend 40 (was 25), frontend 32 (was 11, 10 failing)
+- Docs: README, architecture, product spec, feature_list.json (3 new entries with evidence)
+
+### Verification
+- pytest 40 passed · ruff clean · vitest 32 passed · tsc -b clean · oxlint clean · vite build OK · `bash init.sh` all 8 checks passed
+- Live Playwright run against real NVCF (fake mic from WAV):
+  - Pause freezes the clock; second take replaces the first; knobs work every way
+  - Save refreshes the picker; FR clone round-trips exactly through ASR
+  - 4-step pipeline on heavy-noise EN → perfect transcript → Spanish → re-voiced Spanish (verified by ASR)
+  - Error dismiss works; Library autoplay, switch, close and delete-cancel work; dark and light themes OK
+- Session test voices/clips deleted (library back to 11 voices / 5 clips)
+
+### Next Steps
+- Ask the user about deleting 9 silent 1.0s voices ("Test Voice"/"Voice 1"/"My Voice", Sep 19–20) and ~40 orphan WAVs in `backend/uploads/voices`, all leaked by the old non-isolated tests
+- Nothing committed yet: the user decides on commit/PR (branch `docs/update-readme`)
+- Possible: per-stage language for re-voice without translate; source-language override for Whisper; duplicate title (TopAppBar + ScreenHeader)
+
+### Learnings / Cautions
+- Hosted NVCF functions can be retired without notice. Discovery now ignores INACTIVE entries and warns about missing models at startup
+- Don't feed BNR output to ASR. Riva NMT: `es-US` not `es`, no source auto-detect, split sentences first
+- Material Symbols ligature text leaks into accessible names unless the icon span is `aria-hidden`
+- Under `set -e`, `((x++))` with x=0 exits the script
+- Playwright MCP intercepts `confirm()` dialogs itself; `page.once('dialog')` in run_code doesn't fire
+
+## Session 9 — 2026-12-15 (Comprehensive re-check + fixes)
+
+**Time:** ~23:00 – ~00:15 (local)
+
+### Done
+- Three layers of checks: automated (init.sh, pytest, ruff, vitest, tsc, oxlint, build); every API endpoint live against NVCF (`fullcheck.py`, 58 checks); full Playwright UI pass with a fake mic
+- **Bugs found and fixed:**
+  - Pipeline ran steps in request order (`revoice,transcribe` → re-voice before any text). It now always runs clean → transcribe → translate → revoice and drops duplicates
+  - Unknown pipeline step → 500; unsupported pipeline `target_language` not checked. Both are now 400 with the valid values listed
+  - Voice upload over 15 s or non-audio → 500. Non-audio to ASR/clean only failed inside the job ("file does not start with RIFF id"). New `routers/uploads.py` checks every upload first: 400 with a plain reason, 413 over 16 MB (that limit was documented but never enforced)
+  - `convert_to_mono_wav` was broken (summed whole channels). It was unused, so stereo WAVs reached ASR unconverted. Rewritten and now used for every upload
+  - **Hosted Whisper lost a whole sentence at its 30 s window edge.** Audio is now sent as ≤25 s pieces cut at the quietest point, in parallel (77 s recording: 93% → 96%, sentence recovered)
+  - **Hosted Whisper stopped after ~20 Hindi words** (token budget per window). Hindi pieces >6 s are re-run as ≤6 s pieces with `hi` pinned (auto-detect returned Urdu script on short pieces). 14 s Hindi: 20 → 46/46 words
+  - UI: the button briefly showed the previous run's step when starting; browser "Unable to decode audio data" is replaced with a plain message
+- Tests: backend 40 → 66 (new `test_uploads.py`; ordering, validation, chunking and Hindi tests)
+- Docs: README (upload rules, long recordings), architecture (limits row corrected: there was never a 60 s limit; new pipeline rules), feature_list.json
+- Library restored to the pre-session baseline (11 voices / 5 clips, 51/5 files)
+
+### Verification
+- init.sh 8/8 · pytest 66 · ruff clean · vitest 32 · tsc clean · oxlint clean · build OK
+- Live: 58/58, covering every endpoint, 5-language ASR, 9 translation pairs, clone in 5 languages verified by ASR round-trip, 8 pipeline combinations, and the error paths
+- UI: every control on all 3 screens; delete Cancel and OK (the voice is also removed from the Studio list and the Cloning picker); dark and light themes; 1024 px with no horizontal overflow
+
+### Next Steps
+- Still open from Session 8: the user decides whether to delete 9 silent 1.0s test voices and ~40 orphan WAVs; nothing is committed yet
+- Possible: a frontend test for the "Starting…" label; FastAPI `on_event` → lifespan (deprecation warnings)
+
+### Learnings / Cautions
+- "done" from hosted Whisper doesn't mean complete. It drops words at 30 s window edges and after ~20 Hindi words. Check coverage, not just status
+- A looped test clip is a bad ASR length test, because Whisper skips repeated text. Use varied speech (macOS `say -f`)
+- `audioop` is gone in Python 3.13+. Use `array('h')` for PCM work
+- Playwright MCP confirm dialogs: use `browser_click` + `browser_handle_dialog`, not `page.once('dialog')` inside run_code
+
+## Session 10 — 2026-12-16 (Project cleanup + voice rename)
+
+**Time:** ~00:15 – ~01:30 (local)
+
+### Done
+- **Dead code removed:** RunPipelineButton, IconButton, Pill, VoiceTag components; `public/icons.svg`; `api.ts` transcribe/translate/cleanAudio; `downloadBlob`; `LanguageId`; `storage.save_recording/get_path/get_clip_path`; settings `api_base_url` (also from `.env.example`) and `max_recording_duration_secs`. All were unused
+- **Bug: job expiry never ran.** `start_cleanup()` was never called, and the interval and expiry settings were ignored. Now `main.py` uses a FastAPI lifespan that runs discovery, starts the cleanup loop, and stops it on shutdown. This also removed the `on_event` deprecation warnings
+- **Missing MVP feature: rename voice** (in the spec, never built). `PATCH /api/voices/{id}` plus a ✎ button on Library cards (Enter or click-away saves, Esc cancels, inline error). Saving a voice now uses the same name rules (trimmed, 1–100 characters)
+- Docs: 3 finished plans moved `active/` → `completed/` (`active/.gitkeep` keeps the folder); architecture.md component tree, job system and error handling corrected (no retry on 429; no JobContext); tech-debt tracker filled (TD-1…6); product-spec tech stack; README (rename, PATCH, job-expiry settings); AGENTS.md docs tree
+
+### Verification
+- init.sh 8/8 · pytest 77, 0 warnings · ruff clean · vitest 34 · tsc clean · oxlint clean · build OK
+- Live suite 58/58 after the backend changes
+- Rename tested in Playwright end to end; library restored to baseline (11 voices / 5 clips)
+
+### Next Steps
+- The user decides: delete the 9 silent 1.0 s test voices and ~40 orphan WAVs in `uploads/voices`; commit
+- Tech-debt items TD-1…TD-6 in `docs/exec-plans/tech-debt-tracker.md`
+
+### Learnings / Cautions
+- A 4-step pipeline saves the cleaned audio as its own clip, but the job result returns only the final audio URL. Test scripts that delete "their" clips by result URL leave the cleaned clip behind, so diff against a baseline instead
+- pydantic-settings here uses `extra: "ignore"`, so removing a setting doesn't break old `.env` files that still have it
+- Playwright: count list items only after waiting for them; an immediate count right after a screen switch can return 0 while the list is loading
+
+### Addendum (later the same session): long re-voice bug
+- Probing the limits found that clone/re-voice failed for any output over ~44 s (~140 words): gRPC's 4 MB default receive size, shown as "NVIDIA rate limit reached". Fixed: 64 MB channel options, plus an honest error message. Verified live up to 304 s of speech and a full 170 s, 4-step pipeline (see `fix-grpc-message-size`)
+- The user stopped the old detached servers (87-day-old PIDs) and now runs the app from their own terminals. Live probes used a temporary backend on :8765, which was stopped afterwards
+- The library now has the user's own new items (voices "test2" and "tom_cruise" plus their clips). The old `baseline_*.json` in the scratchpad is out of date; don't "restore" to it
+- Learning: gRPC `RESOURCE_EXHAUSTED` also means "message too large" on the client side. Read `details()` before telling the user it's a quota problem
+- Added a Home (landing) screen at the user's request, after approval of a short design (opens on Home). Facts live in `frontend/src/lib/projectInfo.ts`; keep its limits in step with `backend/config.py` (see `feat-home-screen`). Visual check used a temporary vite on :5199, stopped afterwards
+
+## Session 11 — 2026-12-16 (Sample voices, NVIDIA thanks, languages)
+
+**Time:** ~05:00 – ~06:45 (local)
+
+### Done
+- **Declined:** voice samples of named celebrities (impersonation and consent risk, against NVIDIA's terms, copyright). Offered free, licensed voices instead, and the user approved "built-in and read-only"
+- **Built-in sample voices** (`feat-sample-voices`): 5 clips in `backend/sample_voices/`: English female (LibriTTS-R speaker 4970), English male (908), French female (MLS 2154), Spanish male (MLS 3468), German male (MLS 4705). Each clip is 8.5–9.7 s, 24 kHz mono, and volume-matched. All are CC BY 4.0 from LibriVox recordings; `manifest.json` gives the exact source of each
+  - API: voices now carry `audio_url`, `builtin` and `attribution`. Samples are listed first, served at `/audio/samples/`, and rename or delete returns 403. Clone and re-voice use `storage.resolve_voice_path()`
+  - UI: a "Sample voice · CC BY 4.0" badge (the credit shows on hover) and "built in" in place of a date, with no rename or delete. Samples come first in the Cloning picker, and the Studio "Re-voice with" list has "Sample voices" and "Your voices" groups
+- **Home and README:** a thank-you note for NVIDIA's free API Catalog, a Languages table (5 languages × Transcribe, Translate, Clone & re-voice, sample voice), and credits for the sample voices (README "Sample Voices" + "Credits")
+
+### Verification
+- pytest 85, ruff clean · vitest 44, tsc clean, oxlint clean, build OK · init.sh 8/8
+- Live, on a temporary backend on :8765: each sample cloned a sentence in its own language, and transcribing it back gave the sentence word for word. German scored 80% in the first run. Over 3 more runs and a comparison of 4 speakers, speaker 4705 was 6/6 complete, so it was kept. The English and Spanish samples also spoke Hindi correctly. All test clips were deleted
+- Browser checks (temporary vite on :5199, dark and light themes) passed with no console errors. Both temporary servers were stopped
+
+### Next Steps
+- The user decides: delete the 9 silent 1.0 s test voices and ~40 orphan WAVs in `uploads/voices`
+- Tech-debt items TD-1…TD-6
+
+### Learnings / Cautions
+- Tests that list `/api/voices` must skip `builtin` voices (`_user_voices` helper in test_library.py and test_uploads.py)
+- The `/audio/samples` mount must come before `/audio`, or Starlette sends sample requests to the uploads folder and returns 404
+- The HF Dataset Viewer gives MLS durations as strings, so filter them locally. macOS `afconvert` decodes Opus (no ffmpeg needed)
+- Never add voices of real, named people. Sample voices must have a license that allows redistribution, and the credit is required

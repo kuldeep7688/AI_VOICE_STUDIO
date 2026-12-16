@@ -4,6 +4,7 @@ import logging
 import uuid
 from typing import Any, Callable, Coroutine, Optional
 from datetime import datetime, timezone
+from config import settings
 from models import JobStatus, JobResponse, JobResult, JobError
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ class JobManager:
     def __init__(self, expiry_seconds: int = 3600, cleanup_interval: int = 900):
         self._jobs: dict[str, Job] = {}
         self._expiry_seconds = expiry_seconds
+        self._cleanup_interval = cleanup_interval
         self._cleanup_task: Optional[asyncio.Task] = None
 
     def create_job(self, total_steps: int = 1) -> str:
@@ -87,26 +89,39 @@ class JobManager:
         params.extend([job.progress, job.step, job.steps_completed, job.total_steps])
         logger.debug("Job updated: job=%s status=%s->%s progress=%d step=%s steps=%d/%d", *params)
 
+    def remove_expired(self) -> int:
+        """Drop finished (done/failed) jobs older than the expiry. Running jobs stay."""
+        now = datetime.now(timezone.utc)
+        expired = [
+            jid
+            for jid, j in self._jobs.items()
+            if j.status in (JobStatus.done, JobStatus.failed)
+            and (now - datetime.fromisoformat(j.created_at)).total_seconds() > self._expiry_seconds
+        ]
+        for jid in expired:
+            del self._jobs[jid]
+        if expired:
+            logger.info("Cleanup: removed %d expired jobs, %d left", len(expired), len(self._jobs))
+        return len(expired)
+
     def start_cleanup(self):
         if self._cleanup_task is None:
             self._cleanup_task = asyncio.create_task(self._cleanup_loop())
 
+    async def stop_cleanup(self):
+        task, self._cleanup_task = self._cleanup_task, None
+        if task:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
     async def _cleanup_loop(self):
-        logger.info("Cleanup loop started: expiry=%ds interval=%ds", self._expiry_seconds, self._expiry_seconds // 4)
+        logger.info("Cleanup loop started: expiry=%ds interval=%ds", self._expiry_seconds, self._cleanup_interval)
         while True:
-            await asyncio.sleep(self._expiry_seconds // 4)
-            now = datetime.now(timezone.utc)
-            expired = [
-                jid
-                for jid, j in self._jobs.items()
-                if j.status in (JobStatus.done, JobStatus.failed)
-                and (now - datetime.fromisoformat(j.created_at)).total_seconds()
-                > self._expiry_seconds
-            ]
-            if expired:
-                for jid in expired:
-                    del self._jobs[jid]
-                logger.info("Cleanup: removed %d expired jobs", len(expired))
+            await asyncio.sleep(self._cleanup_interval)
+            self.remove_expired()
 
     async def run_job(
         self,
@@ -138,4 +153,7 @@ class JobManager:
             )
 
 
-job_manager = JobManager()
+job_manager = JobManager(
+    expiry_seconds=settings.job_expiry_seconds,
+    cleanup_interval=settings.job_cleanup_interval_seconds,
+)

@@ -5,31 +5,31 @@
 :root {
   color-scheme: dark;
 
-  /* --- Dark Theme Colors (studio_ai) --- */
-  --bg: #0b1326;
-  --surface: #131b2e;
-  --surface-container-lowest: #060e20;
-  --surface-container: #171f33;
-  --surface-container-high: #222a3d;
-  --surface-container-highest: #2d3449;
-  --on-surface: #dae2fd;
-  --on-surface-variant: #c1cab1;
-  --outline: #8c947d;
-  --outline-variant: #424936;
-  --primary: #94da32;
-  --on-primary: #203700;
-  --primary-container: #76b900;
-  --on-primary-container: #284400;
-  --secondary: #bdf4ff;
-  --tertiary: #c0c1ff;
-  --error: #ffb4ab;
+  /* --- Dark Theme Colors (warm, soft — Anthropic-inspired) --- */
+  --bg: #26241f;
+  --surface: #2b2924;
+  --surface-container-lowest: #1e1c18;
+  --surface-container: #302e28;
+  --surface-container-high: #3a372f;
+  --surface-container-highest: #45423a;
+  --on-surface: #f2ede3;
+  --on-surface-variant: #b8b2a4;
+  --outline: #726c5e;
+  --outline-variant: #46433a;
+  --primary: #d9825f;
+  --on-primary: #2b1408;
+  --primary-container: #c06f4e;
+  --on-primary-container: #fbe4d7;
+  --secondary: #a8c3a8;
+  --tertiary: #b7add6;
+  --error: #e8998e;
 
   /* Shared tokens */
-  --voice-green: #76b900;
-  --voice-blue: #4ea3ff;
-  --voice-purple: #a780ff;
-  --voice-orange: #e89040;
-  --danger: #ef4444;
+  --voice-green: #93b78e;
+  --voice-blue: #86aecb;
+  --voice-purple: #b2a4d4;
+  --voice-orange: #d9a15f;
+  --danger: #d97862;
 
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -41,65 +41,67 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   /* Shape */
-  --radius-default: 2px;
-  --radius-lg: 4px;
-  --radius-xl: 8px;
-  --radius-full: 12px;
+  --radius-default: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   /* Backward compatibility aliases (map old names → new) */
   --text: var(--on-surface);
   --text-muted: var(--on-surface-variant);
-  --text-subtle: #5a5a5a;
+  --text-subtle: #8a8477;
   --border: var(--outline);
   --border-strong: var(--outline-variant);
   --accent: var(--primary);
-  --accent-hover: #a8e84a;
-  --accent-bg: rgba(148, 218, 50, 0.15);
-  --accent-solid: rgba(148, 218, 50, 0.25);
+  --accent-hover: #e39676;
+  --accent-bg: rgba(217, 130, 95, 0.14);
+  --accent-solid: rgba(217, 130, 95, 0.25);
   --surface-hover: var(--surface-container-high);
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  /* --- Light Theme Colors (visual_framework) --- */
-  --bg: #fdfcff;
-  --surface: #fdfcff;
+  /* --- Light Theme Colors (warm oat/clay — Anthropic-inspired) --- */
+  --bg: #faf9f5;
+  --surface: #faf9f5;
   --surface-container-lowest: #ffffff;
-  --surface-container: #f3edf7;
-  --surface-container-high: #ece6f0;
-  --surface-container-highest: #e6e1e5;
-  --on-surface: #1c1b1f;
-  --on-surface-variant: #49454f;
-  --outline: #948e9d;
-  --outline-variant: #cac4d0;
-  --primary: #cebdff;
+  --surface-container: #f0eee6;
+  --surface-container-high: #e8e5da;
+  --surface-container-highest: #ddd9cb;
+  --on-surface: #262420;
+  --on-surface-variant: #6b6659;
+  --outline: #a8a293;
+  --outline-variant: #ddd9cb;
+  --primary: #cc7752;
   --on-primary: #ffffff;
-  --primary-container: #eaddff;
-  --on-primary-container: #21005d;
-  --secondary: #becca3;
-  --tertiary: #ecbbba;
-  --error: #b3261e;
+  --primary-container: #f3ddce;
+  --on-primary-container: #6e3418;
+  --secondary: #5f8062;
+  --tertiary: #7c72a3;
+  --error: #b3493a;
 
   /* Overrides for shared tokens */
-  --danger: #b3261e;
+  --voice-green: #5f8062;
+  --voice-blue: #4f7a9e;
+  --voice-purple: #7c72a3;
+  --voice-orange: #b3793f;
+  --danger: #b3493a;
 
   /* Typography */
   --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
   --font-heading: 'Manrope', system-ui, -apple-system, sans-serif;
 
   /* Shape */
-  --radius-default: 4px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-full: 16px;
+  --radius-default: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   /* Backward compatibility aliases */
   --accent: var(--primary);
-  --accent-hover: #dccdff;
-  --accent-bg: rgba(206, 189, 255, 0.15);
-  --accent-solid: rgba(206, 189, 255, 0.25);
-  --text-subtle: #7a7680;
+  --accent-hover: #b8663f;
+  --accent-bg: rgba(204, 119, 82, 0.1);
+  --accent-solid: rgba(204, 119, 82, 0.2);
+  --text-subtle: #8a8477;
 }
 
 @theme {
@@ -149,7 +151,8 @@
   --radius-default: var(--radius-default);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
-  --radius-full: var(--radius-full);
+  /* No --radius-full here: mapping it made Tailwind's `rounded-full` a fixed
+     radius, so large circles (record button, avatars) rendered as squircles. */
 }
 
 body {
@@ -171,9 +174,9 @@ html *, html *::before, html *::after {
 
 /* Glass panel utilities */
 .glass-panel {
-  background: rgba(19, 27, 46, 0.8);
+  background: rgba(43, 41, 36, 0.8);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 [data-theme="light"] .glass-panel {

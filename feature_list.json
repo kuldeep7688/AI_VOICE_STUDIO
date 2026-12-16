@@ -382,5 +382,77 @@
     "files": "frontend/tests/components/App.test.tsx",
     "status": "completed",
     "evidence": "App.test.tsx updated for new shell (brand 'AI Voice Studio', nav: Studio/Cloning/Library, New Project, Status/Help/Light Mode, TopAppBar title). npx tsc --noEmit clean, npm run build succeeds, backend 25 tests pass, frontend 11 tests pass. Server boots and responds to health"
+  },
+  {
+    "id": "feat-models-whisper-nmt",
+    "name": "Model swap: Whisper ASR + Riva Translate 1.6B (Canary retired)",
+    "description": "Hosted canary-1b-asr was retired by NVIDIA. After a live bake-off, ASR moved to whisper-large-v3 (language auto-detect), translation to Whisper speech->English plus riva-translate-1.6b (gRPC NMT) for other targets, and TTS clone takes a language. Discovery matches exact names and ACTIVE status only. gRPC errors map to plain messages. Pipeline transcribes the original audio, keeps partial results on failure, and re-voices in the target language.",
+    "files": "backend/nvidia_client.py, backend/routers/studio.py, backend/routers/tts.py, backend/models.py, backend/config.py, backend/main.py, backend/tests/test_pipeline.py, backend/tests/test_nvidia_client.py, backend/tests/conftest.py",
+    "status": "completed",
+    "evidence": "2026-12-15: pytest 40 passed, ruff clean. Live (real NVCF): ASR noisy EN + FR exact; EN->es/de/hi/fr correct; FR speech->DE correct; clone in FR, ASR round-trip exact; full 4-step pipeline on heavy-noise EN -> perfect transcript + Spanish + re-voiced Spanish (ASR round-trip correct). Tests isolate storage (real library untouched)."
+  },
+  {
+    "id": "feat-ui-qa-fixes",
+    "name": "UI QA fixes (Session 7 bug list)",
+    "description": "Second take now replaces the first (Studio + Cloning). Stop/Pause/Resume work. The take is previewed with its waveform and duration. Gain/Comp knobs are interactive and applied before upload. Drag & drop and upload confirmation added. The voice picker refreshes after a save, and Save shows its errors. Text language select and Export added. Partial results show on failure, and errors are dismissable. Library: removed the edit button that deleted, delete confirms, play autoplays in a visible bar, real waveforms. Removed non-functional chrome; Backend status, Help and API Docs work. Tailwind v4 class/radius fixes, icons hidden from assistive tech, dead components deleted.",
+    "files": "frontend/src/components/**, frontend/src/hooks/{useRecorder,useAudioPlayer,useVoices,useJobPolling,useWaveformPeaks,useBackendHealth}.ts, frontend/src/lib/{api,blobUtils,languages}.ts, frontend/src/globals.css, frontend/tests/**",
+    "status": "completed",
+    "evidence": "2026-12-15: vitest 32 passed (7 files, incl. new Knob/VoiceSampleInput/Library/utils tests), tsc -b clean, oxlint clean, vite build OK (rounded-full = infinity radius, 0 '[--' classes). Playwright with a fake mic against the live backend: pause freezes the clock, take excludes the pause, second take replaces the first; knobs work by keys, drag, wheel and double-click; save refreshes the picker 12->13; FR generation + Export; corrupt-file error shown and dismissed; Library autoplay/switch/close, delete Cancel keeps the voice; dark and light themes. Screenshots in .playwright-mcp/qa/."
+  },
+  {
+    "id": "feat-tooling-fixes",
+    "name": "Tooling fixes: init.sh, Node 26 tests, ruff config",
+    "description": "init.sh: ((PASS++)) aborted under set -e after the first check; the macOS-incompatible `timeout` was removed; the Node check now accepts any version >= 18; the API-key warning no longer fires for valid keys. tests/setup.ts restores jsdom localStorage on Node 25+. backend/ruff.toml pins the rule set.",
+    "files": "init.sh, frontend/tests/setup.ts, backend/ruff.toml",
+    "status": "completed",
+    "evidence": "2026-12-15: bash init.sh -> All 8 checks passed (incl. uvicorn boot); npm test passes on Node 26.6.0 without flags; ruff check: All checks passed."
+  },
+  {
+    "id": "feat-comprehensive-check-fixes",
+    "name": "Comprehensive re-check: API validation, long-audio and Hindi ASR fixes",
+    "description": "A full re-check (automated + every endpoint live + full UI) found and fixed: pipeline steps ran in request order (revoice before transcribe); unknown pipeline step gave 500; pipeline target_language unchecked; bad or too-long voice uploads gave 500; non-audio ASR/clean uploads failed inside the job with a raw Python message; documented 16 MB limit never enforced; broken convert_to_mono_wav (never used, so stereo was garbled); hosted Whisper dropped a sentence at its 30 s window edge; hosted Whisper stopped after ~20 Hindi words, and short Hindi pieces were auto-detected as Urdu; UI showed the previous run's step while starting; browser decode errors shown raw.",
+    "files": "backend/routers/uploads.py (new), backend/routers/{asr,cleanup,studio,library}.py, backend/nvidia_client.py, backend/services/audio_service.py, backend/tests/{test_uploads.py (new),test_pipeline.py,test_nvidia_client.py}, frontend/src/components/StudioRecorder/StudioRecorderScreen.tsx, frontend/src/components/VoiceCloning/VoiceCloningScreen.tsx",
+    "status": "completed",
+    "evidence": "2026-12-15: pytest 66 passed (was 40), ruff clean, vitest 32 passed, tsc/oxlint clean, vite build OK, init.sh 8/8. Live suite against real NVCF: 58/58 (every endpoint; ASR in 5 languages + noise + accent; translate 9 language pairs; clone in 5 languages verified by ASR round-trip; 8 pipeline combos; 77 s recording 96% coverage incl. the sentence that used to be lost; 14 s Hindi complete 46/46 words in Devanagari; stereo; 413/400/404 paths). Full Playwright pass: Cloning (drag & drop, too-long sample, recording, second take, Enter to save, picker refresh, DE generation verified, player), Studio (pause, Clean+Transcribe, keyboard step toggle, 77 s take, 4-step Hindi re-voice, error banner), Library (autoplay, pause/resume, delete Cancel/OK propagates to other screens, download), dark/light, 1024 px. Library restored to baseline (11 voices / 5 clips)."
+  },
+  {
+    "id": "feat-voice-rename",
+    "name": "Rename saved voices (MVP spec: Library → Voices → rename)",
+    "description": "The MVP spec lists rename for voices, but it was never built (an old Edit button deleted the voice and had been removed). Added PATCH /api/voices/{id} {name}: trimmed, 1-100 chars, 400 if blank or too long, 404 if unknown; the audio file is unchanged. Saving a voice now uses the same name rules. Library voice cards get a ✎ button: in-place field, Enter or click-away saves, Esc cancels, server errors are shown inline; the player bar title follows the rename.",
+    "files": "backend/routers/library.py, backend/models.py, backend/tests/test_library.py, frontend/src/lib/api.ts, frontend/src/hooks/useVoices.ts, frontend/src/components/Library/{VoiceCard,LibraryScreen}.tsx, frontend/tests/components/Library.test.tsx",
+    "status": "completed",
+    "evidence": "2026-12-16: pytest 77 passed (8 new rename/name tests), vitest 34 passed (3 new rename tests), tsc/oxlint clean, build OK. Live in Playwright: Enter saved a trimmed name, Esc kept the old one, click-away saved, player title updated, the new name showed in the Studio re-voice list and the Cloning picker without a reload, API confirmed each step; test voice deleted afterwards."
+  },
+  {
+    "id": "feat-project-cleanup",
+    "name": "Project cleanup: dead code, job expiry wiring, docs",
+    "description": "Removed unused code: 4 components (RunPipelineButton, IconButton, Pill, VoiceTag), the Vite template icons.svg, api.ts transcribe/translate/cleanAudio, blobUtils.downloadBlob, the LanguageId type, storage.save_recording/get_path/get_clip_path, and the settings api_base_url and max_recording_duration_secs (never read). Found that job expiry was never running: start_cleanup() was never called, JobManager ignored its interval and the expiry settings. Now the FastAPI lifespan starts and stops the loop and uses JOB_EXPIRY_SECONDS / JOB_CLEANUP_INTERVAL_SECONDS; finished jobs expire, running jobs are kept. Replacing @app.on_event with lifespan removed the deprecation warnings. Moved 3 finished plans from exec-plans/active to completed; architecture.md component tree, error-handling row and job-system text corrected; tech-debt tracker filled in; product spec tech stack corrected.",
+    "files": "backend/{main,job_manager,config}.py, backend/services/storage.py, backend/.env.example, backend/tests/test_jobs.py, frontend/src/lib/{api,blobUtils,languages}.ts, frontend/src/components/... (4 deleted), frontend/public/icons.svg (deleted), docs/exec-plans/*, docs/design-docs/architecture.md, docs/product-specs/index.md, README.md, AGENTS.md (docs tree)",
+    "status": "completed",
+    "evidence": "2026-12-16: pytest 77 passed with 0 warnings (was 4), 3 new job-expiry tests; ruff clean; vitest 34; tsc/oxlint clean; build OK; init.sh 8/8; live suite 58/58 against NVCF after the change; library restored to baseline (11 voices / 5 clips)."
+  },
+  {
+    "id": "fix-grpc-message-size",
+    "name": "Fix: re-voice and cloning failed on outputs over ~44 s ('rate limit' error)",
+    "description": "gRPC's default 4 MB receive limit equals 43.7 s of 48 kHz mono audio, so any clone or re-voice with more than ~140 words failed with RESOURCE_EXHAUSTED, which the app reported as 'NVIDIA rate limit reached'. Raised the receive/send limit to 64 MB on the riva channels and the BNR channel, and an oversized response now says 'the result was too large' instead of 'rate limit'.",
+    "files": "backend/nvidia_client.py, backend/tests/test_nvidia_client.py, README.md",
+    "status": "completed",
+    "evidence": "2026-12-16: raw error captured: 'CLIENT: Received message larger than max (5358842 vs. 4194304)'. pytest 79 passed (2 new), ruff clean. Live after the fix: 150/300/450/700 words -> 58/108/160/247 s audio, each ending with the marker sentence; 4,989 chars -> 304 s; 5,010 chars -> 422; 170 s (15.6 MiB) take: Clean 18 s, 4-step pipeline to French 38 s -> 219 s re-voiced audio. Test clips deleted."
+  },
+  {
+    "id": "feat-home-screen",
+    "name": "Home (landing) screen: project overview, GitHub repo, models, limits",
+    "description": "New Home screen, first in the sidebar and the screen the app opens on. Hero with buttons into the Studio and Cloning and a 'View on GitHub' link (new tab); three feature cards; the 4 pipeline steps; the 4 models with their build.nvidia.com pages (URLs checked live); the measured limits. Repo URL, models and limits live in lib/projectInfo.ts; the sidebar Help link and the Cloning screen's 15 s check now read from it.",
+    "files": "frontend/src/components/Home/HomeScreen.tsx (new), frontend/src/lib/projectInfo.ts (new), frontend/src/context/AppContext.tsx, frontend/src/components/Sidebar.tsx, frontend/src/App.tsx, frontend/src/components/VoiceCloning/VoiceCloningScreen.tsx, frontend/tests/components/{HomeScreen.test.tsx (new),App.test.tsx}, README.md, docs/design-docs/architecture.md",
+    "status": "completed",
+    "evidence": "2026-12-16: vitest 39 passed (5 new Home tests: opens on Home, repo link + new tab, 4 model links, limits, every button navigates), tsc/oxlint clean, build OK. Browser on a temporary dev server: opens on Overview in dark theme, all icons render, no horizontal overflow at 1440 and 1024 px, dark and light screenshots reviewed, links correct; only console errors were /api/health while no backend ran."
+  },
+  {
+    "id": "feat-sample-voices",
+    "name": "Built-in sample voices (CC BY 4.0) + NVIDIA thanks, languages and credits on Home and README",
+    "description": "5 read-only sample voices ship in backend/sample_voices/ (English female and male from LibriTTS-R; French female, Spanish male and German male from Multilingual LibriSpeech; all CC BY 4.0, from LibriVox recordings). They are listed first in the Library, the Cloning picker and the Studio 'Re-voice with' list, carry a 'Sample voice · CC BY 4.0' badge with the full credit on hover, and refuse rename and delete (403). Voices now carry audio_url, builtin and attribution. The Home screen and README gained a thank-you for NVIDIA's free API Catalog, a Languages table, and the sample-voice credits.",
+    "files": "backend/sample_voices/ (new: 5 WAVs + manifest.json), backend/services/sample_voices.py (new), backend/services/storage.py, backend/models.py, backend/routers/{library,tts,studio}.py, backend/main.py, backend/tests/{test_sample_voices.py (new),conftest.py,test_library.py,test_uploads.py}, frontend/src/lib/{api,projectInfo}.ts, frontend/src/hooks/useVoices.ts, frontend/src/components/Library/{VoiceCard,LibraryScreen}.tsx, frontend/src/components/VoiceCloning/ClonedVoicePicker.tsx, frontend/src/components/StudioRecorder/StudioRecorderScreen.tsx, frontend/src/components/Home/HomeScreen.tsx, frontend/tests/{components/Library.test.tsx,components/HomeScreen.test.tsx,hooks/useVoices.test.ts (new)}, README.md, docs/design-docs/architecture.md",
+    "status": "completed",
+    "evidence": "2026-12-16: pytest 85 passed (6 new sample-voice tests), ruff clean; vitest 44 passed, tsc/oxlint clean, build OK. Live on a temporary backend: each sample cloned a sentence in its own language and it was transcribed back word for word (German 80% in the first run; 3 more runs and a 4-speaker comparison showed speaker 4705 at 6/6 complete, so it was kept); English and Spanish samples also spoke Hindi correctly. All test clips deleted. Browser check (dark and light): samples first with badge and credit tooltip, no rename/delete, sample audio plays (0:09), Cloning picker and Studio 'Sample voices' group correct, new Home sections render, no console errors."
   }
 ]

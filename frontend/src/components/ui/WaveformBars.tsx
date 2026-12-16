@@ -14,10 +14,10 @@ export function WaveformBars({
   if (bars.length === 0) {
     return (
       <div
-        className={`rounded-[4px] border border-dashed border-[--border] bg-[--bg] ${className}`}
+        className={`rounded-[4px] border border-dashed border-(--border) bg-(--bg) ${className}`}
         style={{ height }}
       >
-        <div className="flex items-center justify-center h-full text-[--text-subtle] font-mono text-[10px] uppercase tracking-wider">
+        <div className="flex items-center justify-center h-full text-(--text-subtle) font-mono text-[10px] uppercase tracking-wider">
           No audio
         </div>
       </div>

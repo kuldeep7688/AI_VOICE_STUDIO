@@ -1,13 +1,11 @@
-import { type ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant = 'primary' | 'primary-container' | 'secondary' | 'ghost';
 
-interface Props {
+interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   children: ReactNode;
   variant?: Variant;
-  disabled?: boolean;
   fullWidth?: boolean;
-  className?: string;
   onClick?: () => void;
 }
 
@@ -29,14 +27,18 @@ export function Button({
   fullWidth = false,
   className = '',
   onClick,
+  type = 'button',
+  ...rest
 }: Props) {
   return (
     <button
+      type={type}
       onClick={onClick}
       disabled={disabled}
+      {...rest}
       className={`btn-press inline-flex items-center justify-center gap-2 px-4 py-2 text-sm transition-colors duration-200 ${
         disabled
-          ? 'opacity-40 cursor-not-allowed pointer-events-none'
+          ? 'opacity-40 cursor-not-allowed'
           : ''
       } ${variantClasses[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}
     >
