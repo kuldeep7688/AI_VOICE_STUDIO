@@ -79,6 +79,7 @@ Every processing endpoint is asynchronous. The `POST` request returns a `job_id`
 | `GET` | `/api/models` | List models in use |
 | `GET` | `/api/health` | Health check |
 | `GET` | `/audio/...` | Serve stored audio files and the sample voices (`/audio/samples/...`) |
+| `GET` | `/` | The app itself (the built frontend), served by the same server |
 
 ## Sample Voices
 
@@ -102,23 +103,31 @@ Each is a volunteer reader from [LibriVox](https://librivox.org) public-domain a
 
 ## Setup
 
-Requirements: Python 3.11+, Node 18+, and an [Nvidia API key](https://build.nvidia.com).
+Requirements: Python 3.11+, Node.js 20.19+ (or 22.12+), and a free [Nvidia API key](https://build.nvidia.com).
+
+```bash
+git clone https://github.com/kuldeep7688/AI_VOICE_STUDIO.git
+cd AI_VOICE_STUDIO
+./start.sh
+```
+
+The first run creates `backend/.env` and stops. Put your key in it (`NVIDIA_API_KEY=nvapi-...`), then run `./start.sh` again. It installs everything, builds the app and opens it in your browser at `http://127.0.0.1:8000`. Later runs start in a few seconds. Press Ctrl+C to stop.
+
+Options: `PORT=9000 ./start.sh` picks the port (by default 8000, or the next free one), and `NO_BROWSER=1` skips opening the browser. To change the key or other settings, edit `backend/.env` and run `./start.sh` again.
+
+## Development
+
+To work on the code with live reload, run the backend and frontend in two terminals:
 
 ```bash
 # Backend (http://localhost:8000)
-cd backend
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env  # add your NVIDIA_API_KEY; other settings are listed there
-uvicorn main:app --reload
+cd backend && source venv/bin/activate && uvicorn main:app --reload
 
-# Frontend (http://localhost:5173, proxies /api and /audio to :8000)
-cd frontend
-npm install
-npm run dev
+# Frontend (http://localhost:5173, proxies /api, /audio and /docs to :8000)
+cd frontend && npm run dev
 ```
 
-## Development
+Checks:
 
 ```bash
 # One-shot sanity check: venv, deps, imports, server boot, Node, type-check, build

@@ -36,7 +36,7 @@ describe('App', () => {
 
   it('links API Docs to the backend docs', () => {
     render(<App />);
-    expect(screen.getByRole('link', { name: 'API Docs' })).toHaveAttribute('href', 'http://localhost:8000/docs');
+    expect(screen.getByRole('link', { name: 'API Docs' })).toHaveAttribute('href', '/docs');
   });
 
   it('renders the TopAppBar with screen title', () => {

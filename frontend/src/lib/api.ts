@@ -1,7 +1,9 @@
 import { createLogger } from './logger';
 
 const log = createLogger('api');
-const BASE = 'http://localhost:8000/api';
+// Relative: the backend serves this app in production (./start.sh); in development
+// the Vite proxy forwards /api, /audio and /docs to the backend.
+const BASE = '/api';
 
 interface JobResult {
   audio_url?: string;
@@ -151,7 +153,7 @@ export async function deleteClip(clipId: string): Promise<void> {
   await apiCall<void>(`${BASE}/clips/${clipId}`, { method: 'DELETE' });
 }
 
-export const API_DOCS_URL = BASE.replace(/\/api$/, '/docs');
+export const API_DOCS_URL = '/docs';
 
 export async function checkHealth(): Promise<boolean> {
   try {

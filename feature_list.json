@@ -269,7 +269,9 @@
     "name": "Logging — Backend Routers",
     "description": "Wave 2: Add logging.getLogger(__name__) to all 6 routers (tts, asr, cleanup, studio, library, jobs). INFO on every endpoint entry (job_id, audio size, text length, voice_id, language). INFO in task functions before NIM calls. WARNING on 404 lookups (job/voice/clip not found). library.py save_voice_endpoint logs name, filename, size, duration. DEBUG on job poll.",
     "files": "backend/routers/tts.py, backend/routers/asr.py, backend/routers/cleanup.py, backend/routers/studio.py, backend/routers/library.py, backend/routers/jobs.py",
-    "depends_on": ["feat-log-backend-infra"],
+    "depends_on": [
+      "feat-log-backend-infra"
+    ],
     "status": "completed",
     "evidence": "All 6 routers have per-endpoint INFO logging, WARNING on 404s, DEBUG on job poll. Server imports cleanly."
   },
@@ -278,7 +280,9 @@
     "name": "Logging — Nvidia NIM Client",
     "description": "Wave 2: Add logging to nvidia_client.py. DEBUG on _call with method, endpoint, audio_size, text_len. INFO on each method entry/exit with sizes. WARNING on retries (429/5xx) with attempt count. ERROR on failures with truncated response body (200 chars). Timing via time.monotonic() for all calls. Full API key kept in headers; truncated key shown only in debug log. Top-level asyncio import.",
     "files": "backend/nvidia_client.py",
-    "depends_on": ["feat-log-backend-infra"],
+    "depends_on": [
+      "feat-log-backend-infra"
+    ],
     "status": "completed",
     "evidence": "NvidiaClient with logging in __init__, _call (DEBUG + timing + retry+error), and all 4 methods (INFO entry/exit). Server imports cleanly."
   },
@@ -287,7 +291,9 @@
     "name": "Logging — Job Manager",
     "description": "Wave 2: Add logging to job_manager.py. INFO on create/start/done/fail with job_id. DEBUG on update_job status transitions. INFO on cleanup loop start and expired job removal. ERROR on failures with full traceback via traceback.format_exc(). import traceback added.",
     "files": "backend/job_manager.py",
-    "depends_on": ["feat-log-backend-infra"],
+    "depends_on": [
+      "feat-log-backend-infra"
+    ],
     "status": "completed",
     "evidence": "job_manager.py with logging on create_job, update_job (DEBUG + WARNING 404), _cleanup_loop (INFO), run_job (INFO start/done/fail with traceback). 25 backend tests passing."
   },
@@ -296,7 +302,9 @@
     "name": "Logging — Storage + Audio Service",
     "description": "Wave 2: Add logging to storage.py (INFO on save_voice/save_clip/save_recording with filename and size, WARNING on delete failures) and audio_service.py (DEBUG on WAV validation results, WARNING on duration parse failure).",
     "files": "backend/services/storage.py, backend/services/audio_service.py",
-    "depends_on": ["feat-log-backend-infra"],
+    "depends_on": [
+      "feat-log-backend-infra"
+    ],
     "status": "completed",
     "evidence": "storage.py with INFO saves/WARNING deletes. audio_service.py with DEBUG WAV validation and WARNING duration parse. 25 tests passing."
   },
@@ -305,7 +313,9 @@
     "name": "Logging — Frontend API Client",
     "description": "Wave 3: Wrap all 11 api.ts functions with apiCall<T>(url, options, bodySize?) wrapper. INFO on every request with method and URL. DEBUG on response with status code and elapsed time. ERROR on failures. handleResponse handles 204 No Content (returns undefined, no .json() call). Each function gets explicit replacement code — no placeholders.",
     "files": "frontend/src/lib/api.ts",
-    "depends_on": ["feat-log-frontend-util"],
+    "depends_on": [
+      "feat-log-frontend-util"
+    ],
     "status": "completed",
     "evidence": "api.ts with apiCall wrapper covering all 12 endpoints, handleResponse with 204 support. TypeScript compiles clean, build succeeds. Log output visible in test stdout."
   },
@@ -314,7 +324,9 @@
     "name": "Logging — Frontend Hooks + Screens",
     "description": "Wave 3: Add createLogger to all 5 hooks: useJobPolling (start/stop polling, status transitions, terminal done/failed with job.error.message, poll errors), useRecorder (start/stop recording, permission denied errors), useAudioPlayer (play url, audio element errors, pause), useVoices (fetch errors, add voice with name+size, delete voice), useClips (fetch errors, delete clip). All silent catch {} blocks replaced with log.error(). Add createLogger to 3 screen components: VoiceCloningScreen (generate action), StudioRecorderScreen (run pipeline), LibraryScreen (tab switch). Add createLogger to AppContext.tsx (screen navigation).",
     "files": "frontend/src/hooks/useJobPolling.ts, frontend/src/hooks/useRecorder.ts, frontend/src/hooks/useAudioPlayer.ts, frontend/src/hooks/useVoices.ts, frontend/src/hooks/useClips.ts, frontend/src/components/VoiceCloning/VoiceCloningScreen.tsx, frontend/src/components/StudioRecorder/StudioRecorderScreen.tsx, frontend/src/components/Library/LibraryScreen.tsx, frontend/src/context/AppContext.tsx",
-    "depends_on": ["feat-log-frontend-util"],
+    "depends_on": [
+      "feat-log-frontend-util"
+    ],
     "status": "completed",
     "evidence": "All 5 hooks, 3 screen components, and AppContext have createLogger with context-specific log messages. All silent catches replaced with log.error(). TypeScript compiles clean, 11 frontend tests passing, build succeeds."
   },
@@ -323,7 +335,14 @@
     "name": "Logging — Error Boundary + Verification",
     "description": "Wave 4 (final): Create ErrorBoundary.tsx (class component, catches unhandled React render errors, logs via createLogger). Wrap App in ErrorBoundary in main.tsx. Run full verification: backend pytest -v, frontend npm test, npx tsc --noEmit, npm run build, bash init.sh. This feature gates all logging work — only marked complete when all tests pass and builds succeed.",
     "files": "frontend/src/components/ErrorBoundary.tsx, frontend/src/main.tsx",
-    "depends_on": ["feat-log-backend-routers", "feat-log-nvidia-client", "feat-log-job-manager", "feat-log-backend-services", "feat-log-frontend-api", "feat-log-frontend-hooks-screens"],
+    "depends_on": [
+      "feat-log-backend-routers",
+      "feat-log-nvidia-client",
+      "feat-log-job-manager",
+      "feat-log-backend-services",
+      "feat-log-frontend-api",
+      "feat-log-frontend-hooks-screens"
+    ],
     "status": "completed",
     "evidence": "ErrorBoundary created with componentDidCatch logging. App wrapped in main.tsx. Full verification: 25 backend tests pass, 11 frontend tests pass, TypeScript clean, lint passes, Vite build succeeds (236KB JS + 34KB CSS)."
   },
@@ -454,5 +473,13 @@
     "files": "backend/sample_voices/ (new: 5 WAVs + manifest.json), backend/services/sample_voices.py (new), backend/services/storage.py, backend/models.py, backend/routers/{library,tts,studio}.py, backend/main.py, backend/tests/{test_sample_voices.py (new),conftest.py,test_library.py,test_uploads.py}, frontend/src/lib/{api,projectInfo}.ts, frontend/src/hooks/useVoices.ts, frontend/src/components/Library/{VoiceCard,LibraryScreen}.tsx, frontend/src/components/VoiceCloning/ClonedVoicePicker.tsx, frontend/src/components/StudioRecorder/StudioRecorderScreen.tsx, frontend/src/components/Home/HomeScreen.tsx, frontend/tests/{components/Library.test.tsx,components/HomeScreen.test.tsx,hooks/useVoices.test.ts (new)}, README.md, docs/design-docs/architecture.md",
     "status": "completed",
     "evidence": "2026-12-16: pytest 85 passed (6 new sample-voice tests), ruff clean; vitest 44 passed, tsc/oxlint clean, build OK. Live on a temporary backend: each sample cloned a sentence in its own language and it was transcribed back word for word (German 80% in the first run; 3 more runs and a 4-speaker comparison showed speaker 4705 at 6/6 complete, so it was kept); English and Spanish samples also spoke Hindi correctly. All test clips deleted. Browser check (dark and light): samples first with badge and credit tooltip, no rename/delete, sample audio plays (0:09), Cloning picker and Studio 'Sample voices' group correct, new Home sections render, no console errors."
+  },
+  {
+    "id": "feat-one-command-start",
+    "name": "One-command start (./start.sh) with one server for the API and the app",
+    "description": "./start.sh sets up and runs the whole app from a fresh clone: it creates backend/.env from .env.example and stops with instructions while NVIDIA_API_KEY is empty or the placeholder, checks Python 3.11+ and Node 20.19+/22.12+, creates the venv and installs packages only when requirements.txt or package-lock.json changed, rebuilds the frontend only when its sources are newer than dist, picks port 8000 or the next free one (PORT= overrides), binds 127.0.0.1, waits for /api/health, opens the browser (NO_BROWSER=1 skips) and stops the server on Ctrl+C. The backend serves frontend/dist at / (mounted last), and the frontend uses relative /api, /audio and /docs paths; the Vite dev proxy forwards /docs and /openapi.json too. No settings page: the key stays in backend/.env.",
+    "files": "start.sh (new), backend/services/frontend.py (new), backend/main.py, backend/tests/test_frontend_mount.py (new), frontend/src/lib/api.ts, frontend/vite.config.ts, frontend/tests/components/App.test.tsx, init.sh (Node check), README.md, AGENTS.md, docs/design-docs/{2026-12-16-one-command-start.md (new),architecture.md,index.md}",
+    "status": "completed",
+    "evidence": "2026-12-17: pytest 88 passed (3 new), ruff clean; vitest 44 passed, tsc/oxlint clean, build OK; init.sh 8/8; start.sh parses under macOS bash 3.2. On a fresh copy of the tracked files: no .env -> created (mode 600) and stopped with instructions (exit 1); placeholder key -> same; real key -> venv, packages, build and server in 12 s, all 4 models discovered, Running at http://127.0.0.1:8000. Browser: page served by the backend, Backend online, a sample-voice clone generated and played (3 s) with all requests on :8000, no console errors; /docs, /openapi.json and /audio/samples 200. Second run while the first was running: started in 1 s on 8001 (no reinstall or rebuild); PORT=8000 while busy -> clear error, exit 1; touching src/App.tsx -> rebuild. Real Ctrl+C in a pseudo-terminal and SIGTERM both stopped the server and freed the port (exit 0). Dev mode (uvicorn :8000 + vite) still proxies /api, /audio, /docs, /openapi.json."
   }
 ]

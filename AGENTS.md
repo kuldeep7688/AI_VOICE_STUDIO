@@ -7,6 +7,9 @@ AI Voice Studio — A FastAPI + React app for exploring Nvidia's speech and audi
 ## Startup
 
 ```bash
+# Run the whole app with one command (one server on :8000, opens the browser)
+./start.sh
+
 # Init check (verify project compiles, server boots)
 bash init.sh
 

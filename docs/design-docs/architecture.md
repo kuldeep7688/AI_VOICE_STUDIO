@@ -55,6 +55,7 @@ backend/
 │   └── uploads.py       # Shared upload checks (400/413)
 ├── services/
 │   ├── audio_service.py # WAV parsing, validation, stereo → mono
+│   ├── frontend.py      # Serves the built React app (frontend/dist) at /, mounted last
 │   ├── sample_voices.py # Built-in CC BY 4.0 voices from backend/sample_voices/manifest.json
 │   └── storage.py       # Local filesystem CRUD; resolve_voice_path() checks samples first
 └── uploads/
@@ -98,6 +99,7 @@ All generative endpoints return a `job_id`. The client polls `GET /api/jobs/:id`
 | GET | /api/clips | Clip[] |
 | DELETE | /api/clips/{id} | 204 |
 | GET | /api/models | Model[] |
+| GET | / | The built React app (`frontend/dist`), when it exists |
 
 ### Data Flow
 
@@ -213,3 +215,10 @@ Pipeline rules that came out of the bake-off:
 - Cloning and the Studio's re-voice step find the audio with `storage.resolve_voice_path(voice_id)`, which checks samples before the user's voices.
 - The frontend never builds voice URLs itself; it plays `audio_url`.
 
+## Running: one server
+
+`./start.sh` (repo root) sets up and runs the whole app with one command. See [2026-12-16-one-command-start.md](2026-12-16-one-command-start.md).
+
+- When `frontend/dist/index.html` exists, `services/frontend.py` mounts the build at `/`. It is called at the end of `main.py`, after every router and the `/audio` mounts, because a mount at `/` catches every path not matched before it.
+- The frontend calls relative paths (`/api`, `/audio`, `/docs`), so it works from whatever port the backend uses. In development, the Vite proxy forwards those paths to `localhost:8000`; CORS still allows `localhost:5173` for that case.
+- `start.sh` keeps the key in `backend/.env` (there is no settings screen): it creates the file from `.env.example`, stops with instructions while the key is empty or the placeholder, then installs only what changed (checksums of `requirements.txt` and `package-lock.json`), rebuilds only when frontend sources are newer than `dist`, picks port 8000 or the next free one, binds `127.0.0.1`, and stops the server on Ctrl+C.

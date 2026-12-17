@@ -10,6 +10,7 @@ from routers import tts, asr, cleanup, studio, library, jobs
 from nvidia_client import nvidia_client
 from job_manager import job_manager
 from services.sample_voices import SAMPLES_DIR, AUDIO_PREFIX as SAMPLES_AUDIO_PREFIX
+from services.frontend import mount_frontend
 
 for d in [get_voices_dir(), get_clips_dir(), get_recordings_dir()]:
     d.mkdir(parents=True, exist_ok=True)
@@ -118,3 +119,5 @@ def list_models():
     ]
 
 
+# The built React app at /. Keep this last: the mount catches every unmatched path.
+mount_frontend(app)

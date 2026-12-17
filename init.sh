@@ -77,7 +77,7 @@ bold "Frontend"
 
 cd "$ROOT_DIR/frontend"
 
-check "Node 18+" bash -c "[ \"\$(node -p 'process.versions.node.split(\".\")[0]')\" -ge 18 ]"
+check "Node 20.19+ or 22.12+ (Vite 8)" node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>=23||(a===22&&b>=12)||(a===20&&b>=19)?0:1)'
 
 if [ ! -d node_modules ]; then
   echo "  … installing npm packages"
